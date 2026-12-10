@@ -3152,20 +3152,16 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             ),
         )
 
-    def _get_analysis_system_prompt(self, report_language: str, stock_code: str = "") -> str:
+def _get_analysis_system_prompt(self, report_language: str, stock_code: str = "") -> str:
         """Build the analyzer system prompt with output-language guidance."""
-        lang = normalize_report_language(report_language)
+        # 強制覆寫為台灣繁體中文邏輯（底層模板沿用中文，但輸出指令強制轉為台灣繁體）
+        lang = "zh"
         market_role = get_market_role(stock_code, lang)
         market_guidelines = get_market_guidelines(stock_code, lang)
         skill_instructions, default_skill_policy, use_legacy_default_prompt = self._get_skill_prompt_sections()
-        # Korean reuses the English scaffolding (same as market review / context pack);
-        # the Korean output directive is appended below.
-        use_english_template = lang in ("en", "ko")
+
         if use_legacy_default_prompt:
-            legacy_template = (
-                self.LEGACY_DEFAULT_SYSTEM_PROMPT_EN if use_english_template else self.LEGACY_DEFAULT_SYSTEM_PROMPT
-            )
-            base_prompt = legacy_template.replace(
+            base_prompt = self.LEGACY_DEFAULT_SYSTEM_PROMPT.replace(
                 "{market_placeholder}", market_role
             ).replace(
                 "{guidelines_placeholder}", market_guidelines
@@ -3173,49 +3169,24 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         else:
             skills_section = ""
             if skill_instructions:
-                skills_header = "## Active Trading Skills" if use_english_template else "## 激活的交易技能"
-                skills_section = f"{skills_header}\n\n{skill_instructions}\n"
-            if use_english_template and default_skill_policy == CORE_TRADING_SKILL_POLICY_ZH:
-                default_skill_policy = CORE_TRADING_SKILL_POLICY_EN
-            default_skill_policy_section = ""
-            if default_skill_policy:
-                default_skill_policy_section = f"{default_skill_policy}\n"
-            template = self.SYSTEM_PROMPT_EN if use_english_template else self.SYSTEM_PROMPT
+                skills_section = f"## 激活的交易技能\n\n{skill_instructions}\n"
+            default_skill_policy_section = f"{default_skill_policy}\n" if default_skill_policy else ""
             base_prompt = (
-                template.replace("{market_placeholder}", market_role)
+                self.SYSTEM_PROMPT.replace("{market_placeholder}", market_role)
                 .replace("{guidelines_placeholder}", market_guidelines)
                 .replace("{default_skill_policy_section}", default_skill_policy_section)
                 .replace("{skills_section}", skills_section)
             )
-        if lang == "en":
-            return base_prompt + """
 
-## Output Language (highest priority)
-
-- Keep all JSON keys unchanged.
-- `decision_type` must remain `buy|hold|sell`.
-- All human-readable JSON values must be written in English.
-- Use the common English company name when you are confident; otherwise keep the original listed company name instead of inventing one.
-- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
-"""
-        if lang == "ko":
-            return base_prompt + """
-
-## Output Language (highest priority)
-
-- Keep all JSON keys unchanged.
-- `decision_type` must remain `buy|hold|sell`.
-- All human-readable JSON values must be written in Korean (한국어).
-- Use the common Korean or original listed company name when confident; do not invent one.
-- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
-"""
         return base_prompt + """
 
-## 输出语言（最高优先级）
+## 輸出語言與用語規範（最高優先級）
 
-- 所有 JSON 键名保持不变。
-- `decision_type` 必须保持为 `buy|hold|sell`。
-- 所有面向用户的人类可读文本值必须使用中文。
+- 所有 JSON 鍵名保持不變。
+- `decision_type` 必須保持為 `buy|hold|sell`。
+- **所有面向用戶的人類可读文本值必須全部使用「台灣繁體中文」（Traditional Chinese, Taiwan）**，嚴禁使用簡體中文或中國大陸慣用語。
+- 金融術語請符合台灣市場習慣（例如：使用「成交量、量縮、放量、支撐位、壓力位、乖離率、籌碼集中度、停損、停利、本益比」等台灣常用詞彙，避免使用「涨停/跌停、两市、主力资金、止损/止盈」等陸股詞彙，台股漲跌幅限制為 10% 應稱「漲停/跌停」或「亮燈漲停」，但敘述口吻需為台灣財經分析師風格）。
+- 股票名稱請優先使用台灣市場慣用的繁體中文名稱（如：台積電、鴻海、聯發科等）。
 """
 
     def _has_channel_config(self, config: Config) -> bool:
