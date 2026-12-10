@@ -416,8 +416,10 @@ class MarketAnalyzer:
             return normalized_fallback_model or configured_model or backend
         return normalized_fallback_model or backend
 
-    def _get_output_language(self) -> str:
+def _get_output_language(self) -> str:
         """Return the truthful report language (zh/en/ko) for payload and directives."""
+        if self.region == "tw":
+            return "zh"
         return normalize_report_language(
             getattr(getattr(self, "config", None), "report_language", "zh")
         )
@@ -498,8 +500,8 @@ class MarketAnalyzer:
         if self.region == "au":
             return f"## {date} 澳股 ASX 大盘复盘"
         if self.region == "tw":
-            return f"## {date} 台股大盘复盘"
-        return f"## {date} 大盘复盘"
+            return f"## {date} 台股大盤盤後復盤"
+        return f"## {date} 大盤復盤"
 
     def _get_index_hint(self) -> str:
         if self._get_review_language() == "en":
