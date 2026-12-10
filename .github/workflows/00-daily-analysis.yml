@@ -1,9 +1,9 @@
 name: 每日股票分析
 
 on:
-  # 定时触发 - 每天北京时间 18:00 (UTC 10:00)
+  # 定時觸發 - 每個工作日台灣時間 08:00 (UTC 00:00)
   schedule:
-    - cron: '0 10 * * 1-5'     # 周一到周五，UTC 10:00 = 北京时间 18:00
+    - cron: '0 0 * * 1-5'      # 周一到周五，UTC 00:00 = 台灣時間 08:00
   
   # 手动触发
   workflow_dispatch:
@@ -60,6 +60,55 @@ jobs:
         run: |
           mkdir -p data logs reports
       
+
+      # ==========================================
+      # 啟動本次 GitHub Actions 專用 SearXNG
+      # ==========================================
+      - name: 啟動 SearXNG Docker
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Pulling SearXNG image..."
+          docker pull searxng/searxng:latest
+
+          echo "Starting SearXNG container..."
+          docker run -d \
+            --name dsa-searxng \
+            --publish 127.0.0.1:8888:8080 \
+            --volume "$GITHUB_WORKSPACE/.github/searxng/settings.yml:/etc/searxng/settings.yml" \
+            --env SEARXNG_SECRET="$(openssl rand -hex 32)" \
+            --env SEARXNG_PORT=8080 \
+            --env SEARXNG_BIND_ADDRESS=0.0.0.0 \
+            --env SEARXNG_LIMITER=false \
+            searxng/searxng:latest
+
+          echo "Waiting for SearXNG JSON API..."
+          READY=0
+          for i in $(seq 1 60); do
+            if curl --silent --show-error --fail \
+              --get \
+              --data-urlencode "q=2330.TW" \
+              --data-urlencode "format=json" \
+              http://127.0.0.1:8888/search \
+              --output /tmp/searxng-health.json 2>/dev/null; then
+              if python -c "import json; d=json.load(open('/tmp/searxng-health.json', encoding='utf-8')); assert isinstance(d.get('results'), list)" 2>/dev/null; then
+                READY=1
+                break
+              fi
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "::error::SearXNG did not become ready or JSON API is unavailable."
+            docker logs dsa-searxng || true
+            exit 1
+          fi
+
+          echo "SearXNG JSON API is ready."
+          python -c "import json; d=json.load(open('/tmp/searxng-health.json', encoding='utf-8')); print('Health check valid; result count:', len(d.get('results', [])))"
+
       - name: 执行股票分析
         env:
           # ==========================================
@@ -456,7 +505,7 @@ jobs:
           # ==========================================
           # 避免直接写入 STOCK_LIST，保留同名 Environment variables 的 runner 环境值。
           STOCK_LIST_CONFIG: ${{ vars.STOCK_LIST || secrets.STOCK_LIST }}
-          MARKET_REVIEW_REGION: ${{ vars.MARKET_REVIEW_REGION || secrets.MARKET_REVIEW_REGION || 'cn' }}
+          MARKET_REVIEW_REGION: ${{ vars.MARKET_REVIEW_REGION || secrets.MARKET_REVIEW_REGION || 'tw' }}
           MARKET_REVIEW_COLOR_SCHEME: ${{ vars.MARKET_REVIEW_COLOR_SCHEME || secrets.MARKET_REVIEW_COLOR_SCHEME || 'green_up' }}
           
           # ==========================================
@@ -491,7 +540,7 @@ jobs:
           if [ -n "${STOCK_LIST_CONFIG:-}" ]; then
             export STOCK_LIST="$STOCK_LIST_CONFIG"
           elif [ -z "${STOCK_LIST:-}" ]; then
-            export STOCK_LIST="600519"
+            export STOCK_LIST="2330.TW"
           fi
 
           # 处理 LITELLM YAML 配置文件
@@ -508,7 +557,7 @@ jobs:
           MODE="${{ github.event.inputs.mode || 'full' }}"
           
           echo "=========================================="
-          echo "🚀 A股自选股智能分析系统"
+          echo "🚀 台股自選股智能分析系統"
           echo "=========================================="
           echo "⏰ 时间: $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           echo "🎯 运行模式: $MODE"
@@ -603,6 +652,13 @@ jobs:
             python main.py $FORCE_RUN_ARG
           fi
       
+      - name: 關閉 SearXNG Docker
+        if: always()
+        shell: bash
+        run: |
+          docker rm --force dsa-searxng || true
+          echo "SearXNG container removed."
+
       - name: 上传分析报告
         uses: actions/upload-artifact@v6
         if: always()
