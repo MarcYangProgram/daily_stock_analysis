@@ -416,7 +416,7 @@ class MarketAnalyzer:
             return normalized_fallback_model or configured_model or backend
         return normalized_fallback_model or backend
 
-def _get_output_language(self) -> str:
+    def _get_output_language(self) -> str:
         """Return the truthful report language (zh/en/ko) for payload and directives."""
         if self.region == "tw":
             return "zh"

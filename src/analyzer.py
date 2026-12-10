@@ -3152,7 +3152,7 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
             ),
         )
 
-def _get_analysis_system_prompt(self, report_language: str, stock_code: str = "") -> str:
+    def _get_analysis_system_prompt(self, report_language: str, stock_code: str = "") -> str:
         """Build the analyzer system prompt with output-language guidance."""
         # 強制覆寫為台灣繁體中文邏輯（底層模板沿用中文，但輸出指令強制轉為台灣繁體）
         lang = "zh"
