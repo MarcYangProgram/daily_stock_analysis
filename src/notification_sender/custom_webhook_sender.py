@@ -191,6 +191,19 @@ def redact_unquoted_credentials(text: str) -> str:
     return "".join(parts)
 
 
+def _convert_for_discord(text: str) -> str:
+    """Normalize *text* to Taiwan Traditional Chinese for Discord delivery.
+
+    Reuses _to_taiwan_traditional() from src.notification; the import is
+    deferred because src.notification imports this package (a top-level
+    import would be circular). Other webhook targets (DingTalk, Slack,
+    Bark, generic) keep the original wording.
+    """
+    from src.notification import _to_taiwan_traditional
+
+    return _to_taiwan_traditional(text)
+
+
 class CustomWebhookSender:
 
     def __init__(self, config: Config):
@@ -298,7 +311,7 @@ class CustomWebhookSender:
             try:
                 if self._is_discord_webhook(url):
                     files = {"file": ("report.png", image_bytes, "image/png")}
-                    data = {"content": "📈 股票智能分析报告"}
+                    data = {"content": "📈 股票智能分析報告"}
                     headers = {"User-Agent": "StockAnalysis/1.0"}
                     if self._custom_webhook_bearer_token:
                         headers["Authorization"] = (
@@ -623,7 +636,9 @@ class CustomWebhookSender:
         
         # Discord Webhook
         if 'discord.com/api/webhooks' in url_lower or 'discordapp.com/api/webhooks' in url_lower:
-            formatted_discord = markdown_tables_to_key_value_rows(sanitized_content, bullet="•")
+            formatted_discord = markdown_tables_to_key_value_rows(
+                _convert_for_discord(sanitized_content), bullet="•"
+            )
             truncated = (
                 formatted_discord[:1997] + "..."
                 if len(formatted_discord) > 2000
@@ -741,7 +756,9 @@ class CustomWebhookSender:
 
     def _send_discord_chunked(self, url: str, content: str, max_chars: int = 2000) -> bool:
         """Flatten tables and split long Discord webhook messages cleanly within 2000 chars."""
-        sanitized = strip_hidden_markdown_metadata(content).strip()
+        sanitized = _convert_for_discord(
+            strip_hidden_markdown_metadata(content).strip()
+        )
         if not sanitized:
             logger.warning("Custom Webhook Discord message content is empty, skipping")
             return False
