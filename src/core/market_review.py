@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-股票智能分析系统 - 大盘复盘模块（支持 A 股 / 港股 / 美股 / 日本 / 韩国 / 台股）
+股票智能分析系統 - 大盤複盤模塊（支持 A 股 / 港股 / 美股 / 日本 / 韓國 / 台股）
 ===================================
 
-职责：
-1. 根据 MARKET_REVIEW_REGION 配置选择市场区域（cn / hk / us / jp / kr / tw / both）
-2. 执行大盘复盘分析并生成复盘报告
-3. 保存和发送复盘报告
+職責：
+1. 根據 MARKET_REVIEW_REGION 配置選擇市場區域（cn / hk / us / jp / kr / tw / both）
+2. 執行大盤複盤分析並生成複盤報告
+3. 保存和發送複盤報告
 """
 
 import logging
@@ -16,6 +16,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional
+from zoneinfo import ZoneInfo
 import uuid
 
 from src.config import get_config
@@ -44,6 +45,17 @@ from src.utils.market_review_region import (
 
 logger = logging.getLogger(__name__)
 
+# Reports are generated on GitHub Actions runners (UTC) but consumed in
+# Taiwan: every displayed/generated timestamp in this module uses Taipei
+# time (UTC+8) so the report date never lags a calendar day behind.
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+
+
+def _taipei_now() -> datetime:
+    """Return the current time as a Taipei-timezone-aware datetime."""
+    return datetime.now(TAIPEI_TZ)
+
+
 MARKET_REVIEW_HISTORY_CODE = "MARKET"
 MARKET_REVIEW_REPORT_TYPE = "market_review"
 _MARKET_REVIEW_MARKETS = (
@@ -51,7 +63,7 @@ _MARKET_REVIEW_MARKETS = (
     ('hk', 'hk_title', '港股'),
     ('us', 'us_title', '美股'),
     ('jp', 'jp_title', '日股'),
-    ('kr', 'kr_title', '韩股'),
+    ('kr', 'kr_title', '韓股'),
     ('tw', 'tw_title', '台股'),
     ('au', 'au_title', '澳股'),
 )
@@ -157,7 +169,7 @@ def coerce_market_overview_from_payload(
 
     is_cn = region in ("", "cn")
     return MarketOverview(
-        date=date_text or datetime.now().strftime("%Y-%m-%d"),
+        date=date_text or _taipei_now().strftime("%Y-%m-%d"),
         indices=indices,
         up_count=_safe_int(breadth.get("up_count")) if is_cn else 0,
         down_count=_safe_int(breadth.get("down_count")) if is_cn else 0,
@@ -184,7 +196,7 @@ def _clone_index_for_market(index: Any, market: str) -> MarketIndex:
         low=_safe_float(getattr(index, "low", 0.0)),
         prev_close=_safe_float(getattr(index, "prev_close", 0.0)),
         volume=_safe_float(getattr(index, "volume", 0.0)),
-        # Index turnover unit in MarketReviewViewModel is CNY 亿元; avoid mislabeling foreign turnover.
+        # Index turnover unit in MarketReviewViewModel is CNY 億元; avoid mislabeling foreign turnover.
         amount=_safe_float(getattr(index, "amount", 0.0)) if market == "cn" else 0.0,
         amplitude=_safe_float(getattr(index, "amplitude", 0.0)),
     )
@@ -250,7 +262,7 @@ def _build_multi_market_overview(
                 break
 
     return MarketOverview(
-        date=date_text or datetime.now().strftime("%Y-%m-%d"),
+        date=date_text or _taipei_now().strftime("%Y-%m-%d"),
         indices=combined_indices,
         up_count=_safe_int(getattr(cn_ov, "up_count", 0)) if cn_ov is not None else 0,
         down_count=_safe_int(getattr(cn_ov, "down_count", 0)) if cn_ov is not None else 0,
@@ -287,7 +299,7 @@ def build_market_review_viewmodel_from_context(
         inferred_date = str(report_date or "").strip()
         if not inferred_date:
             match = _ISO_DATE_RE.search(clean_markdown)
-            inferred_date = match.group(1) if match else datetime.now().strftime("%Y-%m-%d")
+            inferred_date = match.group(1) if match else _taipei_now().strftime("%Y-%m-%d")
         effective_overview = MarketOverview(date=inferred_date)
 
     return build_market_review_viewmodel(
@@ -378,9 +390,13 @@ def _get_market_review_text(language: str) -> dict[str, str]:
             "au_title": "# 호주 ASX 시황 리뷰",
             "separator": "> 다음 시장 시황 리뷰",
         }
+    # Market titles stay in simplified Chinese: they double as lookup keys
+    # (_get_market_review_market_heading -> exact heading match in existing
+    # and LLM-authored markdown). root_title/push_title are display-only and
+    # stay in Taiwan Traditional Chinese.
     return {
-        "root_title": "# 🎯 大盘复盘",
-        "push_title": "🎯 大盘复盘",
+        "root_title": "# 🎯 大盤複盤",
+        "push_title": "🎯 大盤複盤",
         "cn_title": "# A股大盘复盘",
         "us_title": "# 美股大盘复盘",
         "hk_title": "# 港股大盘复盘",
@@ -388,7 +404,7 @@ def _get_market_review_text(language: str) -> dict[str, str]:
         "kr_title": "# 韩股大盘复盘",
         "tw_title": "# 台股大盘复盘",
         "au_title": "# 澳股 ASX 大盘复盘",
-        "separator": "> 以下为下一市场大盘复盘",
+        "separator": "> 以下為下一市場大盤複盤",
     }
 
 
@@ -425,9 +441,9 @@ def _get_market_review_progress_text(language: str, stage: str) -> str:
         }
     else:
         messages = {
-            "prepare": "正在准备大盘复盘数据...",
-            "save": "正在保存大盘复盘报告与历史记录...",
-            "notify": "正在发送大盘复盘推送通知...",
+            "prepare": "正在準備大盤複盤資料...",
+            "save": "正在保存大盤複盤報告與歷史記錄...",
+            "notify": "正在發送大盤複盤推送通知...",
         }
     return messages.get(stage, "")
 
@@ -464,23 +480,23 @@ def run_market_review(
     progress_callback: Optional[Callable[[int, str], None]] = None,
 ) -> Optional[str] | Optional[MarketReviewRunResult]:
     """
-    执行大盘复盘分析
+    執行大盤複盤分析
 
     Args:
-        notifier: 通知服务
-        analyzer: AI分析器（可选）
-        search_service: 搜索服务（可选）
-        config: 本次复盘使用的配置（可选，未传时读取全局配置）
-        send_notification: 是否发送通知
-        merge_notification: 是否合并推送（跳过本次推送，由 main 层合并个股+大盘后统一发送，Issue #190）
-        override_region: 覆盖 config 的 market_review_region（Issue #373 交易日过滤后有效子集）
-        query_id: 历史记录关联 ID；API 后台任务会传入 task_id，CLI/Bot 为空时自动生成
-        save_report_file: 是否保存 Markdown 文件；上下文生成路径可关闭以避免多区域临时复盘互相覆盖
-        persist_history: 是否写入 analysis_history；预热路径可关闭以避免覆盖用户可见的同日大盘复盘记录
-        trigger_source: 触发来源，用于日志排障（cli/schedule/api/bot/service 等）
+        notifier: 通知服務
+        analyzer: AI分析器（可選）
+        search_service: 搜索服務（可選）
+        config: 本次複盤使用的配置（可選，未傳時讀取全局配置）
+        send_notification: 是否發送通知
+        merge_notification: 是否合併推送（跳過本次推送，由 main 層合併個股+大盤後統一發送，Issue #190）
+        override_region: 覆蓋 config 的 market_review_region（Issue #373 交易日過濾後有效子集）
+        query_id: 歷史記錄關聯 ID；API 後台任務會傳入 task_id，CLI/Bot 為空時自動生成
+        save_report_file: 是否保存 Markdown 文件；上下文生成路徑可關閉以避免多區域臨時複盤互相覆蓋
+        persist_history: 是否寫入 analysis_history；預熱路徑可關閉以避免覆蓋用戶可見的同日大盤複盤記錄
+        trigger_source: 觸發來源，用於日誌排障（cli/schedule/api/bot/service 等）
 
     Returns:
-        复盘报告文本
+        複盤報告文本
     """
     runtime_config = config or get_config()
     history_query_id = query_id or f"market_review_{uuid.uuid4().hex}"
@@ -525,7 +541,7 @@ def run_market_review(
 
     try:
         if len(run_markets) > 1:
-            # 多市场顺序执行，合并报告
+            # 多市場順序執行，合併報告
             parts = []
             market_light_snapshots: Dict[str, Dict[str, Any]] = {}
             market_review_payloads: Dict[str, Dict[str, Any]] = {}
@@ -667,8 +683,8 @@ def run_market_review(
             if save_report_file or persist_history:
                 _emit_progress(92, _get_market_review_progress_text(report_language, "save"))
             if save_report_file:
-                # 保存报告到文件
-                date_str = datetime.now().strftime('%Y%m%d')
+                # 保存報告到文件
+                date_str = _taipei_now().strftime('%Y%m%d')
                 report_filename = f"market_review_{date_str}.md"
                 filepath = notifier.save_report_to_file(
                     markdown_report,
@@ -694,7 +710,7 @@ def run_market_review(
                     market_review_payload=market_review_payload,
                 )
             
-            # 推送通知（合并模式下跳过，由 main 层统一发送）
+            # 推送通知（合併模式下跳過，由 main 層統一發送）
             if merge_notification and send_notification:
                 try:
                     review_viewmodel = build_market_review_viewmodel_from_context(
@@ -726,7 +742,7 @@ def run_market_review(
                 )
             elif send_notification and notifier.is_available():
                 _emit_progress(96, _get_market_review_progress_text(report_language, "notify"))
-                # 添加标题
+                # 添加標題
                 report_content = _render_market_review_payload_markdown(
                     market_review_payload,
                     wrapper_title=review_text["push_title"],
@@ -1001,7 +1017,7 @@ def _append_missing_sector_payload_block(
 ) -> str:
     markdown = strip_invalid_saved_ranking_tables(markdown, payload.get("concepts"))
     check_title_prefix = segment_title_prefix or title_prefix
-    # OR-COR-e7c6a2d1：行业与概念分别判定缺失、分别补齐，避免全局判定连坐。
+    # OR-COR-e7c6a2d1：行業與概念分別判定缺失、分別補齊，避免全局判定連坐。
     has_industry = _markdown_has_sector_table(
         markdown, title_prefix=check_title_prefix, part="industry"
     )
@@ -1038,7 +1054,7 @@ def _append_missing_sector_payload_block_to_market_segment(
         segment = strip_invalid_saved_ranking_tables(base[start:end], payload.get("concepts"))
         base = f"{base[:start]}{segment}{base[end:]}"
         segment_span = start, start + len(segment)
-    # OR-COR-e7c6a2d1：行业与概念分别判定缺失、分别补齐。
+    # OR-COR-e7c6a2d1：行業與概念分別判定缺失、分別補齊。
     has_industry = _markdown_has_sector_table(base, title_prefix=check_title_prefix, part="industry")
     has_concept = _markdown_has_sector_table(base, title_prefix=check_title_prefix, part="concept")
     sector_block = _render_sector_payload_markdown_block(
@@ -1082,6 +1098,10 @@ def _render_sector_payload_markdown_block(
     if not sector_block:
         return ""
     language = normalize_report_language(payload.get("language"))
+    # "板块主线" is a cross-module contract key: share_image.py substring-
+    # matches it to extract the sector section for the share-image poster.
+    # Keep it in simplified Chinese; Discord text is normalized by
+    # _to_taiwan_traditional() in notification.py at send time.
     title = "Sector Highlights" if language == "en" else "板块主线"
     heading = f"{title_prefix} / {title}" if title_prefix else title
     return f"### {heading}\n\n{sector_block}".strip()
@@ -1092,6 +1112,8 @@ def _markdown_has_sector_table(markdown: Any, *, title_prefix: str = "", part: s
     if title_prefix:
         title = title_prefix.strip()
         prefixed_markers = (
+            # Match the rendered heading from _render_sector_payload_markdown_block
+            # (title "板块主线" is a share_image.py contract key; see note there).
             f"### {title} / 板块主线",
             f"### {title} / Sector Highlights",
         )
@@ -1133,28 +1155,43 @@ def _find_market_markdown_segment_span(markdown: str, title: str) -> Optional[tu
     return match.start(), end
 
 
+# Match both simplified and Taiwan traditional markers: the fallback renderer
+# emits traditional headings, while LLM reports and injected/older content
+# use simplified ones. Both must be detected to avoid duplicate sections.
 _INDUSTRY_SECTOR_MARKERS = (
+    "#### 領漲板塊",
     "#### 领涨板块",
+    "#### 領跌板塊",
     "#### 领跌板块",
+    "#### 行業板塊領漲",
     "#### 行业板块领涨",
+    "#### 行業板塊領跌",
     "#### 行业板块领跌",
     "#### Leading Sectors",
     "#### Lagging Sectors",
     "#### Leading Industry Sectors",
     "#### Lagging Industry Sectors",
+    "| 排名 | 板塊 |",
     "| 排名 | 板块 |",
+    "| 排名 | 行業板塊 |",
     "| 排名 | 行业板块 |",
     "| Rank | Sector |",
 )
 
-# OR-COR-9bf864ce：两条生成路径（正文 _build_sector_block 与兜底 _render_sector_payload_block）
-# 的概念标题与表头。
+# OR-COR-9bf864ce：兩條生成路徑（正文 _build_sector_block 與兜底 _render_sector_payload_block）
+# 的概念標題與表頭。
 _CONCEPT_SECTOR_MARKERS = (
+    "#### 領漲題材",
     "#### 领涨题材",
+    "#### 領跌題材",
     "#### 领跌题材",
+    "#### 概念板塊領漲",
     "#### 概念板块领涨",
+    "#### 概念板塊領跌",
     "#### 概念板块领跌",
+    "#### 領漲概念",
     "#### 领涨概念",
+    "#### 領跌概念",
     "#### 领跌概念",
     "#### Leading Themes",
     "#### Lagging Themes",
@@ -1162,7 +1199,9 @@ _CONCEPT_SECTOR_MARKERS = (
     "#### Lagging Concept Themes",
     "#### Leading Concepts",
     "#### Lagging Concepts",
+    "| 排名 | 題材 |",
     "| 排名 | 题材 |",
+    "| 排名 | 概念板塊 |",
     "| 排名 | 概念板块 |",
     "| 排名 | 概念 |",
     "| Rank | Theme |",
@@ -1212,7 +1251,7 @@ def _render_sector_payload_block(
     ):
         lines.append(
             "Source: Eastmoney board-movers sample, ranked by price change."
-            if language == "en" else "口径：东方财富板块异动样本，按涨跌幅排序。"
+            if language == "en" else "口徑：東方財富板塊異動樣本，按漲跌幅排序。"
         )
 
     def append_ranking_table(
@@ -1226,10 +1265,10 @@ def _render_sector_payload_block(
         if lines:
             lines.append("")
         if language == "en":
-            label = "Theme" if name_label == "题材" else "Sector"
+            label = "Theme" if name_label in {"题材", "題材"} else "Sector"
             lines.extend([f"#### {heading_en}", f"| Rank | {label} | Change |", "|------|--------|--------|"])
         else:
-            lines.extend([f"#### {heading_zh}", f"| 排名 | {name_label} | 涨跌幅 |", "|------|------|--------|"])
+            lines.extend([f"#### {heading_zh}", f"| 排名 | {name_label} | 漲跌幅 |", "|------|------|--------|"])
         for rank, item in enumerate(rows[:5], 1):
             if not isinstance(item, dict):
                 continue
@@ -1237,11 +1276,11 @@ def _render_sector_payload_block(
             lines.append(f"| {rank} | {name} | {_format_sector_change_pct(item)} |")
 
     if include_industry:
-        append_ranking_table(top, "领涨板块 Top 5", "Leading Sectors", "板块")
-        append_ranking_table(bottom, "领跌板块 Top 5", "Lagging Sectors", "板块")
+        append_ranking_table(top, "領漲板塊 Top 5", "Leading Sectors", "板塊")
+        append_ranking_table(bottom, "領跌板塊 Top 5", "Lagging Sectors", "板塊")
     if include_concept:
-        append_ranking_table(concept_top, "领涨题材 Top 5", "Leading Themes", "题材")
-        append_ranking_table(concept_bottom, "领跌题材 Top 5", "Lagging Themes", "题材")
+        append_ranking_table(concept_top, "領漲題材 Top 5", "Leading Themes", "題材")
+        append_ranking_table(concept_bottom, "領跌題材 Top 5", "Lagging Themes", "題材")
     return "\n".join(lines).strip()
 
 
@@ -1285,9 +1324,9 @@ def _persist_market_review_history(
             operation_advice = "리뷰 보기"
             trend_prediction = "시황 리뷰"
         else:
-            stock_name = "大盘复盘"
-            operation_advice = "查看复盘"
-            trend_prediction = "大盘复盘"
+            stock_name = "大盤複盤"
+            operation_advice = "查看複盤"
+            trend_prediction = "大盤複盤"
 
         result = AnalysisResult(
             code=MARKET_REVIEW_HISTORY_CODE,
@@ -1394,11 +1433,11 @@ def _build_market_review_context_overview(
     label = (
         "Market review" if report_language == "en"
         else "시황 리뷰" if report_language == "ko"
-        else "大盘复盘"
+        else "大盤複盤"
     )
     return {
         "pack_version": "market_review/1.0",
-        "created_at": datetime.now().isoformat(),
+        "created_at": _taipei_now().isoformat(),
         "subject": {
             "code": MARKET_REVIEW_HISTORY_CODE,
             "stock_name": label,
@@ -1436,4 +1475,4 @@ def _summarize_market_review(review_report: str, report_language: str) -> str:
         return "Market review report generated."
     if report_language == "ko":
         return "시황 리뷰 리포트가 생성되었습니다."
-    return "大盘复盘报告已生成。"
+    return "大盤複盤報告已生成。"
