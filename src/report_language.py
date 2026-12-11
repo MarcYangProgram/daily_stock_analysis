@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Helpers for report output language selection and localization."""
+"""Helpers for report output language selection and localization.
+
+Chinese output is Taiwan Traditional Chinese (``zh-tw``). The canonical
+internal code stays ``"zh"`` so existing ``report_language == "zh"`` call
+sites keep working; ``"zh-tw"`` is the explicit Taiwan variant and both
+``"zh"`` and ``"zh-tw"`` (plus legacy ``zh-cn`` / ``zh-hans`` / ``cn``
+aliases) resolve to it. There is no Simplified-Chinese variant: every
+``"zh"`` label in this module is Taiwan wording.
+"""
 
 from __future__ import annotations
 
@@ -10,15 +18,24 @@ from typing import Any, Dict, Optional
 from src.agent.protocols import normalize_strategy_signal, strategy_signal_score
 from src.schemas.decision_scale import signal_key_for_score
 
+# "zh" is the canonical code for Taiwan Traditional Chinese; "zh-tw" is the
+# explicit spelling of the same variant and is accepted as an alias below.
+# Keep "zh-tw" out of this tuple on purpose: downstream modules key their
+# per-language coverage off it (e.g. empty-news disclosures, Feishu sender
+# language iteration), and "zh" already denotes the Taiwan variant, so a
+# second entry would be a parallel implementation of the same language.
 SUPPORTED_REPORT_LANGUAGES = ("zh", "en", "ko")
 
 _REPORT_LANGUAGE_ALIASES = {
+    "zh-tw": "zh",
+    "zh_tw": "zh",
+    "zh-hant": "zh",
+    "zh_hant": "zh",
+    "tw": "zh",
     "zh-cn": "zh",
     "zh_cn": "zh",
     "zh-hans": "zh",
     "zh_hans": "zh",
-    "zh-tw": "zh",
-    "zh_tw": "zh",
     "cn": "zh",
     "chinese": "zh",
     "english": "en",
@@ -34,27 +51,36 @@ _REPORT_LANGUAGE_ALIASES = {
 
 _OPERATION_ADVICE_CANONICAL_MAP = {
     "强烈买入": "strong_buy",
+    "強烈買進": "strong_buy",
     "strong buy": "strong_buy",
     "strong_buy": "strong_buy",
     "买入": "buy",
+    "買進": "buy",
     "buy": "buy",
     "加仓": "buy",
+    "加碼": "buy",
     "accumulate": "buy",
     "add position": "buy",
     "持有": "hold",
     "洗盘观察": "hold",
+    "洗盤觀察": "hold",
     "观察": "hold",
+    "觀察": "hold",
     "hold": "hold",
     "观望": "watch",
+    "觀望": "watch",
     "watch": "watch",
     "wait": "watch",
     "wait and see": "watch",
     "减仓": "reduce",
+    "減碼": "reduce",
     "reduce": "reduce",
     "trim": "reduce",
     "卖出": "sell",
+    "賣出": "sell",
     "sell": "sell",
     "强烈卖出": "strong_sell",
+    "強烈賣出": "strong_sell",
     "strong sell": "strong_sell",
     "strong_sell": "strong_sell",
     "적극 매수": "strong_buy",
@@ -68,30 +94,39 @@ _OPERATION_ADVICE_CANONICAL_MAP = {
 }
 
 _OPERATION_ADVICE_TRANSLATIONS = {
-    "strong_buy": {"zh": "强烈买入", "en": "Strong Buy", "ko": "적극 매수"},
-    "buy": {"zh": "买入", "en": "Buy", "ko": "매수"},
+    "strong_buy": {"zh": "強烈買進", "en": "Strong Buy", "ko": "적극 매수"},
+    "buy": {"zh": "買進", "en": "Buy", "ko": "매수"},
     "hold": {"zh": "持有", "en": "Hold", "ko": "보유"},
-    "watch": {"zh": "观望", "en": "Watch", "ko": "관망"},
-    "reduce": {"zh": "减仓", "en": "Reduce", "ko": "비중축소"},
-    "sell": {"zh": "卖出", "en": "Sell", "ko": "매도"},
-    "strong_sell": {"zh": "强烈卖出", "en": "Strong Sell", "ko": "적극 매도"},
+    "watch": {"zh": "觀望", "en": "Watch", "ko": "관망"},
+    "reduce": {"zh": "減碼", "en": "Reduce", "ko": "비중축소"},
+    "sell": {"zh": "賣出", "en": "Sell", "ko": "매도"},
+    "strong_sell": {"zh": "強烈賣出", "en": "Strong Sell", "ko": "적극 매도"},
 }
 
 _TREND_PREDICTION_CANONICAL_MAP = {
     "强势空头": "strong_bearish",
+    "強勢空頭": "strong_bearish",
     "强烈看多": "strong_bullish",
+    "強烈看多": "strong_bullish",
     "strong bullish": "strong_bullish",
     "very bullish": "strong_bullish",
     "强势多头": "strong_bullish",
+    "強勢多頭": "strong_bullish",
     "多头排列": "bullish",
+    "多頭排列": "bullish",
     "空头排列": "bearish",
+    "空頭排列": "bearish",
     "弱势多头": "bullish",
+    "弱勢多頭": "bullish",
     "弱势空头": "bearish",
+    "弱勢空頭": "bearish",
     "看多": "bullish",
     "盘整": "sideways",
+    "盤整": "sideways",
     "bullish": "bullish",
     "uptrend": "bullish",
     "震荡": "sideways",
+    "震盪": "sideways",
     "neutral": "sideways",
     "sideways": "sideways",
     "range-bound": "sideways",
@@ -99,6 +134,7 @@ _TREND_PREDICTION_CANONICAL_MAP = {
     "bearish": "bearish",
     "downtrend": "bearish",
     "强烈看空": "strong_bearish",
+    "強烈看空": "strong_bearish",
     "strong bearish": "strong_bearish",
     "very bearish": "strong_bearish",
     "강한 상승": "strong_bullish",
@@ -109,11 +145,11 @@ _TREND_PREDICTION_CANONICAL_MAP = {
 }
 
 _TREND_PREDICTION_TRANSLATIONS = {
-    "strong_bullish": {"zh": "强烈看多", "en": "Strong Bullish", "ko": "강한 상승"},
+    "strong_bullish": {"zh": "強烈看多", "en": "Strong Bullish", "ko": "강한 상승"},
     "bullish": {"zh": "看多", "en": "Bullish", "ko": "상승"},
-    "sideways": {"zh": "震荡", "en": "Sideways", "ko": "횡보"},
+    "sideways": {"zh": "震盪", "en": "Sideways", "ko": "횡보"},
     "bearish": {"zh": "看空", "en": "Bearish", "ko": "하락"},
-    "strong_bearish": {"zh": "强烈看空", "en": "Strong Bearish", "ko": "강한 하락"},
+    "strong_bearish": {"zh": "強烈看空", "en": "Strong Bearish", "ko": "강한 하락"},
 }
 
 _CONFIDENCE_LEVEL_CANONICAL_MAP = {
@@ -139,23 +175,27 @@ _STRATEGY_SIGNAL_CANONICAL_MAP = {
     "strong buy": "strong_buy",
     "strong_buy": "strong_buy",
     "强烈买入": "strong_buy",
+    "強烈買進": "strong_buy",
     "buy": "buy",
     "买入": "buy",
+    "買進": "buy",
     "hold": "hold",
     "持有": "hold",
     "sell": "sell",
     "卖出": "sell",
+    "賣出": "sell",
     "strong sell": "strong_sell",
     "strong_sell": "strong_sell",
     "强烈卖出": "strong_sell",
+    "強烈賣出": "strong_sell",
 }
 
 _STRATEGY_SIGNAL_TRANSLATIONS = {
-    "strong_buy": {"zh": "强烈买入", "en": "Strong Buy", "ko": "적극 매수"},
-    "buy": {"zh": "买入", "en": "Buy", "ko": "매수"},
+    "strong_buy": {"zh": "強烈買進", "en": "Strong Buy", "ko": "적극 매수"},
+    "buy": {"zh": "買進", "en": "Buy", "ko": "매수"},
     "hold": {"zh": "持有", "en": "Hold", "ko": "보유"},
-    "sell": {"zh": "卖出", "en": "Sell", "ko": "매도"},
-    "strong_sell": {"zh": "强烈卖出", "en": "Strong Sell", "ko": "적극 매도"},
+    "sell": {"zh": "賣出", "en": "Sell", "ko": "매도"},
+    "strong_sell": {"zh": "強烈賣出", "en": "Strong Sell", "ko": "적극 매도"},
 }
 
 _CONSENSUS_LEVEL_CANONICAL_MAP = {
@@ -167,6 +207,7 @@ _CONSENSUS_LEVEL_CANONICAL_MAP = {
     "低": "low",
     "insufficient": "insufficient",
     "证据不足": "insufficient",
+    "證據不足": "insufficient",
     "Insufficient": "insufficient",
     "증거 부족": "insufficient",
 }
@@ -175,12 +216,13 @@ _CONSENSUS_LEVEL_TRANSLATIONS = {
     "high": {"zh": "高", "en": "High", "ko": "높음"},
     "medium": {"zh": "中", "en": "Medium", "ko": "보통"},
     "low": {"zh": "低", "en": "Low", "ko": "낮음"},
-    "insufficient": {"zh": "证据不足", "en": "Insufficient", "ko": "증거 부족"},
+    "insufficient": {"zh": "證據不足", "en": "Insufficient", "ko": "증거 부족"},
 }
 
 _CONFLICT_SEVERITY_CANONICAL_MAP = {
     "none": "none",
     "无": "none",
+    "無": "none",
     "low": "low",
     "低": "low",
     "medium": "medium",
@@ -190,7 +232,7 @@ _CONFLICT_SEVERITY_CANONICAL_MAP = {
 }
 
 _CONFLICT_SEVERITY_TRANSLATIONS = {
-    "none": {"zh": "无", "en": "None", "ko": "없음"},
+    "none": {"zh": "無", "en": "None", "ko": "없음"},
     "low": {"zh": "低", "en": "Low", "ko": "낮음"},
     "medium": {"zh": "中", "en": "Medium", "ko": "보통"},
     "high": {"zh": "高", "en": "High", "ko": "높음"},
@@ -200,86 +242,104 @@ _STRATEGY_SKILL_CANONICAL_MAP = {
     "bull trend": "bull_trend",
     "bull_trend": "bull_trend",
     "默认多头趋势": "bull_trend",
+    "預設多頭趨勢": "bull_trend",
     "hot theme": "hot_theme",
     "hot_theme": "hot_theme",
     "热点题材": "hot_theme",
+    "熱點題材": "hot_theme",
     "volume breakout": "volume_breakout",
     "volume_breakout": "volume_breakout",
     "放量突破": "volume_breakout",
     "ma golden cross": "ma_golden_cross",
     "ma_golden_cross": "ma_golden_cross",
     "均线金叉": "ma_golden_cross",
+    "均線金叉": "ma_golden_cross",
     "growth quality": "growth_quality",
     "growth_quality": "growth_quality",
     "成长质量": "growth_quality",
+    "成長品質": "growth_quality",
     "bottom volume": "bottom_volume",
     "bottom_volume": "bottom_volume",
     "底部放量": "bottom_volume",
     "box oscillation": "box_oscillation",
     "box_oscillation": "box_oscillation",
     "箱体震荡": "box_oscillation",
+    "箱體震盪": "box_oscillation",
     "chan theory": "chan_theory",
     "chan_theory": "chan_theory",
     "缠论结构": "chan_theory",
+    "纏論結構": "chan_theory",
     "dragon head": "dragon_head",
     "dragon_head": "dragon_head",
     "龙头战法": "dragon_head",
+    "龍頭戰法": "dragon_head",
     "emotion cycle": "emotion_cycle",
     "emotion_cycle": "emotion_cycle",
     "情绪周期": "emotion_cycle",
+    "情緒週期": "emotion_cycle",
     "event driven": "event_driven",
     "event_driven": "event_driven",
     "事件驱动": "event_driven",
+    "事件驅動": "event_driven",
     "expectation repricing": "expectation_repricing",
     "expectation_repricing": "expectation_repricing",
     "预期重估": "expectation_repricing",
+    "預期重估": "expectation_repricing",
     "one yang three yin": "one_yang_three_yin",
     "one_yang_three_yin": "one_yang_three_yin",
     "一阳三阴": "one_yang_three_yin",
+    "一陽三陰": "one_yang_three_yin",
     "shrink pullback": "shrink_pullback",
     "shrink_pullback": "shrink_pullback",
     "缩量回踩": "shrink_pullback",
+    "縮量回踩": "shrink_pullback",
     "wave theory": "wave_theory",
     "wave_theory": "wave_theory",
     "波浪理论": "wave_theory",
+    "波浪理論": "wave_theory",
     "bollinger squeeze": "bollinger_squeeze",
     "bollinger_squeeze": "bollinger_squeeze",
     "布林带收口突破": "bollinger_squeeze",
+    "布林帶收口突破": "bollinger_squeeze",
     "rsi mean reversion": "rsi_mean_reversion",
     "rsi_mean_reversion": "rsi_mean_reversion",
     "rsi/kdj 均值回归": "rsi_mean_reversion",
+    "rsi/kdj 均值回歸": "rsi_mean_reversion",
     "turtle donchian": "turtle_donchian",
     "turtle_donchian": "turtle_donchian",
     "海龟唐奇安趋势": "turtle_donchian",
+    "海龜唐奇安趨勢": "turtle_donchian",
     "momentum quality": "momentum_quality",
     "momentum_quality": "momentum_quality",
     "动量低波复合因子": "momentum_quality",
+    "動量低波複合因子": "momentum_quality",
     "vcp breakout": "vcp_breakout",
     "vcp_breakout": "vcp_breakout",
     "vcp 波动收敛突破": "vcp_breakout",
+    "vcp 波動收斂突破": "vcp_breakout",
 }
 
 _STRATEGY_SKILL_TRANSLATIONS = {
-    "bull_trend": {"zh": "默认多头趋势", "en": "Bull Trend", "ko": "기본 상승 추세"},
-    "hot_theme": {"zh": "热点题材", "en": "Hot Theme", "ko": "핫 테마"},
+    "bull_trend": {"zh": "預設多頭趨勢", "en": "Bull Trend", "ko": "기본 상승 추세"},
+    "hot_theme": {"zh": "熱點題材", "en": "Hot Theme", "ko": "핫 테마"},
     "volume_breakout": {"zh": "放量突破", "en": "Volume Breakout", "ko": "거래량 돌파"},
-    "ma_golden_cross": {"zh": "均线金叉", "en": "MA Golden Cross", "ko": "이평선 골든크로스"},
-    "growth_quality": {"zh": "成长质量", "en": "Growth Quality", "ko": "성장 품질"},
+    "ma_golden_cross": {"zh": "均線金叉", "en": "MA Golden Cross", "ko": "이평선 골든크로스"},
+    "growth_quality": {"zh": "成長品質", "en": "Growth Quality", "ko": "성장 품질"},
     "bottom_volume": {"zh": "底部放量", "en": "Bottom Volume", "ko": "저점 거래량"},
-    "box_oscillation": {"zh": "箱体震荡", "en": "Box Oscillation", "ko": "박스권 등락"},
-    "chan_theory": {"zh": "缠论结构", "en": "Chan Theory", "ko": "찬 이론 구조"},
-    "dragon_head": {"zh": "龙头战法", "en": "Dragon Head", "ko": "대장주 전략"},
-    "emotion_cycle": {"zh": "情绪周期", "en": "Emotion Cycle", "ko": "심리 사이클"},
-    "event_driven": {"zh": "事件驱动", "en": "Event Driven", "ko": "이벤트 드리븐"},
-    "expectation_repricing": {"zh": "预期重估", "en": "Expectation Repricing", "ko": "기대 재평가"},
-    "one_yang_three_yin": {"zh": "一阳三阴", "en": "One Yang Three Yin", "ko": "일양삼음"},
-    "shrink_pullback": {"zh": "缩量回踩", "en": "Shrink Pullback", "ko": "거래량 축소 눌림"},
-    "wave_theory": {"zh": "波浪理论", "en": "Wave Theory", "ko": "파동 이론"},
-    "bollinger_squeeze": {"zh": "布林带收口突破", "en": "Bollinger Squeeze", "ko": "볼린저 스퀴즈 돌파"},
-    "rsi_mean_reversion": {"zh": "RSI/KDJ 均值回归", "en": "RSI/KDJ Mean Reversion", "ko": "RSI/KDJ 평균 회귀"},
-    "turtle_donchian": {"zh": "海龟唐奇安趋势", "en": "Turtle Donchian Trend", "ko": "터틀 돈치안 추세"},
-    "momentum_quality": {"zh": "动量低波复合因子", "en": "Momentum Low-Vol Quality", "ko": "모멘텀 저변동 복합 팩터"},
-    "vcp_breakout": {"zh": "VCP 波动收敛突破", "en": "VCP Volatility Contraction", "ko": "VCP 변동성 수축 돌파"},
+    "box_oscillation": {"zh": "箱體震盪", "en": "Box Oscillation", "ko": "박스권 등락"},
+    "chan_theory": {"zh": "纏論結構", "en": "Chan Theory", "ko": "찬 이론 구조"},
+    "dragon_head": {"zh": "龍頭戰法", "en": "Dragon Head", "ko": "대장주 전략"},
+    "emotion_cycle": {"zh": "情緒週期", "en": "Emotion Cycle", "ko": "심리 사이클"},
+    "event_driven": {"zh": "事件驅動", "en": "Event Driven", "ko": "이벤트 드리븐"},
+    "expectation_repricing": {"zh": "預期重估", "en": "Expectation Repricing", "ko": "기대 재평가"},
+    "one_yang_three_yin": {"zh": "一陽三陰", "en": "One Yang Three Yin", "ko": "일양삼음"},
+    "shrink_pullback": {"zh": "縮量回踩", "en": "Shrink Pullback", "ko": "거래량 축소 눌림"},
+    "wave_theory": {"zh": "波浪理論", "en": "Wave Theory", "ko": "파동 이론"},
+    "bollinger_squeeze": {"zh": "布林帶收口突破", "en": "Bollinger Squeeze", "ko": "볼린저 스퀴즈 돌파"},
+    "rsi_mean_reversion": {"zh": "RSI/KDJ 均值回歸", "en": "RSI/KDJ Mean Reversion", "ko": "RSI/KDJ 평균 회귀"},
+    "turtle_donchian": {"zh": "海龜唐奇安趨勢", "en": "Turtle Donchian Trend", "ko": "터틀 돈치안 추세"},
+    "momentum_quality": {"zh": "動量低波複合因子", "en": "Momentum Low-Vol Quality", "ko": "모멘텀 저변동 복합 팩터"},
+    "vcp_breakout": {"zh": "VCP 波動收斂突破", "en": "VCP Volatility Contraction", "ko": "VCP 변동성 수축 돌파"},
 }
 
 _CHIP_HEALTH_CANONICAL_MAP = {
@@ -307,6 +367,7 @@ _BIAS_STATUS_CANONICAL_MAP = {
     "警惕": "caution",
     "caution": "caution",
     "危险": "danger",
+    "危險": "danger",
     "risk": "danger",
     "danger": "danger",
     "안전": "safe",
@@ -317,27 +378,30 @@ _BIAS_STATUS_CANONICAL_MAP = {
 _BIAS_STATUS_TRANSLATIONS = {
     "safe": {"zh": "安全", "en": "Safe", "ko": "안전"},
     "caution": {"zh": "警戒", "en": "Caution", "ko": "경계"},
-    "danger": {"zh": "危险", "en": "Danger", "ko": "위험"},
+    "danger": {"zh": "危險", "en": "Danger", "ko": "위험"},
 }
 
 _VOLUME_STATUS_CANONICAL_MAP = {
     "放量上涨": "heavy_volume_up",
+    "放量上漲": "heavy_volume_up",
     "heavy volume up": "heavy_volume_up",
     "放量下跌": "heavy_volume_down",
     "heavy volume down": "heavy_volume_down",
     "缩量上涨": "shrink_volume_up",
+    "縮量上漲": "shrink_volume_up",
     "light volume up": "shrink_volume_up",
     "缩量回调": "shrink_volume_pullback",
+    "縮量回調": "shrink_volume_pullback",
     "light volume pullback": "shrink_volume_pullback",
     "量能正常": "normal_volume",
     "normal volume": "normal_volume",
 }
 
 _VOLUME_STATUS_TRANSLATIONS = {
-    "heavy_volume_up": {"zh": "放量上涨", "en": "Heavy Volume Up", "ko": "거래량 증가 상승"},
+    "heavy_volume_up": {"zh": "放量上漲", "en": "Heavy Volume Up", "ko": "거래량 증가 상승"},
     "heavy_volume_down": {"zh": "放量下跌", "en": "Heavy Volume Down", "ko": "거래량 증가 하락"},
-    "shrink_volume_up": {"zh": "缩量上涨", "en": "Light Volume Up", "ko": "거래량 감소 상승"},
-    "shrink_volume_pullback": {"zh": "缩量回调", "en": "Light Volume Pullback", "ko": "거래량 감소 조정"},
+    "shrink_volume_up": {"zh": "縮量上漲", "en": "Light Volume Up", "ko": "거래량 감소 상승"},
+    "shrink_volume_pullback": {"zh": "縮量回調", "en": "Light Volume Pullback", "ko": "거래량 감소 조정"},
     "normal_volume": {"zh": "量能正常", "en": "Normal Volume", "ko": "거래량 보통"},
 }
 
@@ -348,7 +412,7 @@ _TECH_VOLUME_KO_TRANSLATIONS = {
 }
 
 _PLACEHOLDER_BY_LANGUAGE = {
-    "zh": "待补充",
+    "zh": "待補充",
     "en": "TBD",
     "ko": "미정",
 }
@@ -360,13 +424,13 @@ _UNKNOWN_BY_LANGUAGE = {
 }
 
 _NO_DATA_BY_LANGUAGE = {
-    "zh": "数据缺失",
+    "zh": "資料缺失",
     "en": "Data unavailable",
     "ko": "데이터 없음",
 }
 
 _CHIP_UNAVAILABLE_BY_LANGUAGE = {
-    "zh": "筹码分布未启用或数据源暂不可用，未纳入筹码判断。",
+    "zh": "籌碼分布未啟用或資料來源暫時無法使用，未納入籌碼判斷。",
     "en": "Chip distribution is disabled or temporarily unavailable; chip signals were not used.",
     "ko": "매물대가 비활성화되었거나 데이터 소스를 일시적으로 사용할 수 없어 매물대 신호를 반영하지 않았습니다.",
 }
@@ -380,9 +444,12 @@ _CHIP_PLACEHOLDER_EXACT = {
     "unknown",
     "tbd",
     "数据缺失",
+    "資料缺失",
     "未知",
     "暂无",
+    "暫無",
     "待补充",
+    "待補充",
     "미정",
     "알 수 없음",
     "데이터 없음",
@@ -391,7 +458,9 @@ _CHIP_PLACEHOLDER_EXACT = {
 
 _CHIP_PLACEHOLDER_HINTS = (
     "数据缺失",
+    "資料缺失",
     "无法判断",
+    "無法判斷",
     "data unavailable",
     "unavailable",
     "not available",
@@ -407,152 +476,152 @@ _CHIP_UNAVAILABLE_REASON_KEYS = (
 )
 
 _GENERIC_STOCK_NAME_BY_LANGUAGE = {
-    "zh": "待确认股票",
+    "zh": "待確認股票",
     "en": "Unnamed Stock",
     "ko": "미확인 종목",
 }
 
 _REPORT_LABELS: Dict[str, Dict[str, str]] = {
     "zh": {
-        "dashboard_title": "决策仪表盘",
-        "brief_title": "决策简报",
+        "dashboard_title": "決策儀表板",
+        "brief_title": "決策簡報",
         "analyzed_prefix": "共分析",
-        "stock_unit": "只股票",
-        "stock_unit_compact": "只",
-        "buy_label": "买入",
-        "watch_label": "观望",
-        "sell_label": "卖出",
-        "summary_heading": "分析结果摘要",
-        "info_heading": "重要信息速览",
-        "sentiment_summary_label": "舆情情绪",
-        "earnings_outlook_label": "业绩预期",
-        "risk_alerts_label": "风险警报",
-        "positive_catalysts_label": "利好催化",
-        "latest_news_label": "最新动态",
-        "core_conclusion_heading": "核心结论",
-        "one_sentence_label": "一句话决策",
-        "time_sensitivity_label": "时效性",
-        "default_time_sensitivity": "本周内",
-        "position_status_label": "持仓情况",
-        "action_advice_label": "操作建议",
-        "no_position_label": "空仓者",
-        "has_position_label": "持仓者",
-        "continue_holding": "继续持有",
-        "market_snapshot_heading": "当日行情",
-        "close_label": "收盘",
+        "stock_unit": "檔股票",
+        "stock_unit_compact": "檔",
+        "buy_label": "買進",
+        "watch_label": "觀望",
+        "sell_label": "賣出",
+        "summary_heading": "分析結果摘要",
+        "info_heading": "重要資訊速覽",
+        "sentiment_summary_label": "輿情情緒",
+        "earnings_outlook_label": "業績預期",
+        "risk_alerts_label": "風險警報",
+        "positive_catalysts_label": "利多催化",
+        "latest_news_label": "最新動態",
+        "core_conclusion_heading": "核心結論",
+        "one_sentence_label": "一句話決策",
+        "time_sensitivity_label": "時效性",
+        "default_time_sensitivity": "本周內",
+        "position_status_label": "持股情況",
+        "action_advice_label": "操作建議",
+        "no_position_label": "空手者",
+        "has_position_label": "持股者",
+        "continue_holding": "繼續持有",
+        "market_snapshot_heading": "當日行情",
+        "close_label": "收盤",
         "prev_close_label": "昨收",
-        "open_label": "开盘",
+        "open_label": "開盤",
         "high_label": "最高",
         "low_label": "最低",
-        "change_pct_label": "涨跌幅",
-        "change_amount_label": "涨跌额",
+        "change_pct_label": "漲跌幅",
+        "change_amount_label": "漲跌額",
         "amplitude_label": "振幅",
         "volume_label": "成交量",
-        "amount_label": "成交额",
-        "current_price_label": "当前价",
+        "amount_label": "成交額",
+        "current_price_label": "現價",
         "volume_ratio_label": "量比",
-        "turnover_rate_label": "换手率",
-        "source_label": "行情来源",
-        "data_sources_label": "数据来源",
-        "data_perspective_heading": "数据透视",
-        "ma_alignment_label": "均线排列",
-        "bullish_alignment_label": "多头排列",
+        "turnover_rate_label": "週轉率",
+        "source_label": "行情來源",
+        "data_sources_label": "資料來源",
+        "data_perspective_heading": "資料透視",
+        "ma_alignment_label": "均線排列",
+        "bullish_alignment_label": "多頭排列",
         "yes_label": "是",
         "no_label": "否",
-        "none_label": "无",
-        "trend_strength_label": "趋势强度",
-        "price_metrics_label": "价格指标",
+        "none_label": "無",
+        "trend_strength_label": "趨勢強度",
+        "price_metrics_label": "價格指標",
         "ma5_label": "MA5",
         "ma10_label": "MA10",
         "ma20_label": "MA20",
-        "bias_ma5_label": "乖离率(MA5)",
-        "support_level_label": "支撑位",
-        "resistance_level_label": "压力位",
-        "chip_label": "筹码",
-        "phase_decision_heading": "盘中决策护栏",
-        "action_window_label": "行动窗口",
-        "immediate_action_label": "当前动作",
-        "watch_conditions_label": "观察条件",
-        "next_check_time_label": "下次检查",
+        "bias_ma5_label": "乖離率(MA5)",
+        "support_level_label": "支撐位",
+        "resistance_level_label": "壓力位",
+        "chip_label": "籌碼",
+        "phase_decision_heading": "盤中決策護欄",
+        "action_window_label": "行動窗口",
+        "immediate_action_label": "目前動作",
+        "watch_conditions_label": "觀察條件",
+        "next_check_time_label": "下次檢查",
         "confidence_reason_label": "置信度理由",
-        "data_limitations_label": "数据限制",
-        "battle_plan_heading": "作战计划",
-        "ideal_buy_label": "理想买入点",
-        "secondary_buy_label": "次优买入点",
-        "stop_loss_label": "止损位",
-        "take_profit_label": "目标位",
-        "suggested_position_label": "仓位建议",
-        "entry_plan_label": "建仓策略",
-        "risk_control_label": "风控策略",
-        "checklist_heading": "检查清单",
-        "failed_checks_heading": "检查未通过项",
+        "data_limitations_label": "資料限制",
+        "battle_plan_heading": "作戰計畫",
+        "ideal_buy_label": "理想買進點",
+        "secondary_buy_label": "次佳買進點",
+        "stop_loss_label": "停損價",
+        "take_profit_label": "目標價",
+        "suggested_position_label": "部位建議",
+        "entry_plan_label": "進場策略",
+        "risk_control_label": "風控策略",
+        "checklist_heading": "檢查清單",
+        "failed_checks_heading": "未通過檢查項目",
         "checklist_warn_label": "警示",
         "checklist_missing_label": "缺失",
-        "checklist_pass_label": "通过",
-        "history_compare_heading": "历史信号对比",
-        "time_label": "时间",
-        "score_label": "评分",
-        "advice_label": "建议",
-        "trend_label": "趋势",
-        "generated_at_label": "报告生成时间",
-        "report_time_label": "生成时间",
-        "no_results": "无分析结果",
-        "report_title": "股票分析报告",
-        "avg_score_label": "均分",
-        "action_points_heading": "操作点位",
-        "level_label": "点位",
-        "level_price_label": "价格与依据",
-        "metric_value_label": "数值",
-        "position_advice_heading": "持仓建议",
+        "checklist_pass_label": "通過",
+        "history_compare_heading": "歷史訊號對比",
+        "time_label": "時間",
+        "score_label": "評分",
+        "advice_label": "建議",
+        "trend_label": "趨勢",
+        "generated_at_label": "報告產生時間",
+        "report_time_label": "產生時間",
+        "no_results": "無分析結果",
+        "report_title": "股票分析報告",
+        "avg_score_label": "平均分數",
+        "action_points_heading": "操作價位",
+        "level_label": "價位",
+        "level_price_label": "價格與依據",
+        "metric_value_label": "數值",
+        "position_advice_heading": "持股建議",
         "analysis_model_label": "分析模型",
-        "not_investment_advice": "AI生成，仅供参考，不构成投资建议",
-        "details_report_hint": "详细报告见",
-        "financial_summary_heading": "财务摘要",
-        "report_date_label": "报告期",
-        "revenue_label": "营业收入",
-        "net_profit_label": "归母净利润",
-        "operating_cash_flow_label": "经营现金流",
+        "not_investment_advice": "AI 產生，僅供參考，不構成投資建議",
+        "details_report_hint": "詳細報告見",
+        "financial_summary_heading": "財務摘要",
+        "report_date_label": "報告期間",
+        "revenue_label": "營業收入",
+        "net_profit_label": "歸屬母公司淨利",
+        "operating_cash_flow_label": "營運現金流",
         "roe_label": "ROE",
-        "revenue_yoy_label": "营收同比",
-        "net_profit_yoy_label": "净利同比",
+        "revenue_yoy_label": "營收年增率",
+        "net_profit_yoy_label": "淨利年增率",
         "gross_margin_label": "毛利率",
-        "shareholder_return_heading": "股东回报",
-        "ttm_cash_dividend_label": "近12月每股现金分红(税前)",
-        "ttm_event_count_label": "近12月分红次数",
-        "ttm_dividend_yield_label": "TTM 股息率",
+        "shareholder_return_heading": "股東回報",
+        "ttm_cash_dividend_label": "近 12 個月每股現金股利（稅前）",
+        "ttm_event_count_label": "近 12 個月配息次數",
+        "ttm_dividend_yield_label": "TTM 殖利率",
         "latest_ex_dividend_label": "最近除息日",
-        "institutional_flow_heading": "三大法人动向",
-        "institutional_flow_note": "正数=净买超，负数=净卖超；单位为股。",
-        "inst_foreign_label": "外资",
+        "institutional_flow_heading": "三大法人動向",
+        "institutional_flow_note": "正數=淨買超，負數=淨賣超；單位為股。",
+        "inst_foreign_label": "外資",
         "inst_trust_label": "投信",
-        "inst_dealer_label": "自营商",
-        "inst_total_label": "三大法人合计",
-        "related_boards_heading": "关联板块",
-        "industry_boards_heading": "行业板块",
-        "concept_boards_heading": "概念板块",
-        "board_name_label": "板块",
-        "board_type_label": "类型",
-        "board_status_label": "板块表现",
-        "board_change_pct_label": "板块涨跌幅",
-        "leading_board_label": "领涨",
-        "lagging_board_label": "领跌",
-        "signal_attribution_heading": "信号归因分析",
-        "attribution_weights_label": "归因权重",
-        "technical_indicators_label": "技术指标",
-        "news_sentiment_label": "新闻舆情",
+        "inst_dealer_label": "自營商",
+        "inst_total_label": "三大法人合計",
+        "related_boards_heading": "相關類股",
+        "industry_boards_heading": "產業類股",
+        "concept_boards_heading": "概念類股",
+        "board_name_label": "類股",
+        "board_type_label": "類型",
+        "board_status_label": "類股表現",
+        "board_change_pct_label": "類股漲跌幅",
+        "leading_board_label": "領漲",
+        "lagging_board_label": "領跌",
+        "signal_attribution_heading": "訊號歸因分析",
+        "attribution_weights_label": "歸因權重",
+        "technical_indicators_label": "技術指標",
+        "news_sentiment_label": "新聞輿情",
         "fundamentals_label": "基本面",
-        "market_conditions_label": "市场环境",
-        "strongest_bullish_signal_label": "最强看多信号",
-        "strongest_bearish_signal_label": "最强看空信号",
-        "strategy_synthesis_heading": "多策略综合",
-        "strategy_final_signal_label": "综合信号",
-        "strategy_consensus_level_label": "共识度",
-        "strategy_conflict_label": "冲突",
+        "market_conditions_label": "市場環境",
+        "strongest_bullish_signal_label": "最強看多訊號",
+        "strongest_bearish_signal_label": "最強看空訊號",
+        "strategy_synthesis_heading": "多策略綜合",
+        "strategy_final_signal_label": "綜合訊號",
+        "strategy_consensus_level_label": "共識度",
+        "strategy_conflict_label": "衝突",
         "strategy_confidence_label": "置信度",
-        "strategy_summary_label": "综合说明",
+        "strategy_summary_label": "綜合說明",
         "strategy_supporting_skills_label": "支持策略",
         "strategy_opposing_skills_label": "反方策略",
-        "strategy_invalid_opinions_label": "另有 {count} 个策略解析失败",
+        "strategy_invalid_opinions_label": "另有 {count} 個策略解析失敗",
     },
     "en": {
         "dashboard_title": "Decision Dashboard",
@@ -841,10 +910,14 @@ _REPORT_LABELS: Dict[str, Dict[str, str]] = {
 _DECISION_INTENT_NEGATIONS = (
     "不",
     "并非",
+    "並非",
     "并未",
+    "並未",
     "未",
     "没有",
+    "沒有",
     "无",
+    "無",
     "不是",
     "no ",
     "not ",
@@ -855,17 +928,22 @@ _DECISION_INTENT_NEGATION_SCOPE_BREAK_CHARS = "，,。；;:!?！？"
 _DECISION_INTENT_NEGATION_CONNECTORS = (
     "建议",
     "应",
+    "應",
     "应当",
+    "應當",
     "宜",
     "先",
     "再",
     "暂",
+    "暫",
     "暂时",
+    "暫時",
     "可",
     "可以",
     "需要",
     "需",
     "继续",
+    "繼續",
 )
 
 
@@ -884,7 +962,11 @@ def _strip_decision_negation_connectors(text: str) -> str:
 
 
 def normalize_report_language(value: Optional[str], default: str = "zh") -> str:
-    """Normalize report language to a supported short code."""
+    """Normalize report language to a supported short code.
+
+    ``"zh"`` and ``"zh-tw"`` both normalize to ``"zh"``, the canonical code
+    for Taiwan Traditional Chinese.
+    """
     if not isinstance(value, str):
         return default
     candidate = (value or default).strip().lower().replace(" ", "_")
@@ -1009,7 +1091,7 @@ def _is_placeholder_stock_name(value: Any, code: Any = None) -> bool:
     lowered = text.lower()
     if lowered in {"n/a", "na", "none", "null", "unknown"}:
         return True
-    if text in {"-", "—", "未知", "待补充"}:
+    if text in {"-", "—", "未知", "待补充", "待補充"}:
         return True
 
     code_text = str(code or "").strip()
@@ -1160,22 +1242,22 @@ def localize_strategy_conflict_description(conflict_type: Any, language: Optiona
     key = str(conflict_type or "").strip()
     translations = {
         "directional_opposition": {
-            "zh": "策略方向出现对立：部分策略看多，部分策略看空，综合结论需要降低确定性。",
+            "zh": "策略方向出現對立：部分策略看多，部分策略看空，綜合結論需要降低確定性。",
             "en": "Strategy directions diverge: some strategies are bullish while others are bearish, so conviction should be reduced.",
             "ko": "전략 방향이 엇갈립니다. 일부 전략은 상승을, 일부 전략은 하락을 보며 확신도를 낮춰야 합니다.",
         },
         "wide_score_dispersion": {
-            "zh": "策略信号分数分布较宽，说明多策略对行情结构存在明显分歧。",
+            "zh": "策略訊號分數分布較寬，說明多策略對行情結構存在明顯分歧。",
             "en": "Strategy signal scores are widely dispersed, indicating meaningful disagreement on market structure.",
             "ko": "전략 신호 점수 분포가 넓어 시장 구조에 대한 전략 간 이견이 큽니다.",
         },
         "high_confidence_dissent": {
-            "zh": "存在高置信少数派策略与综合信号明显不一致，应保留反方观点。",
+            "zh": "存在高置信少數派策略與綜合訊號明顯不一致，應保留反方觀點。",
             "en": "A high-confidence minority strategy materially disagrees with the final signal and should be kept as a dissenting view.",
             "ko": "높은 확신도의 소수 전략이 종합 신호와 크게 달라 반대 관점으로 보존해야 합니다.",
         },
         "adjustment_contradiction": {
-            "zh": "策略加减分方向相互矛盾，说明不同策略对同一标的的边际评分分歧较大。",
+            "zh": "策略加減分方向相互矛盾，說明不同策略對同一標的的邊際評分分歧較大。",
             "en": "Strategy score adjustments contradict each other, showing large disagreement in marginal scoring.",
             "ko": "전략별 점수 조정 방향이 서로 충돌해 동일 종목의 한계 평가 차이가 큽니다.",
         },
@@ -1398,9 +1480,9 @@ def localize_strategy_synthesis_summary(strategy_synthesis: Any, language: Optio
             base = f"{opinion_count}개 전략의 종합 판단: 종합 신호는 {final_signal}, 공감도는 {consensus_level}, 감지된 전략 충돌은 없습니다."
         return base
     if conflict_count:
-        base = f"来自 {opinion_count} 个策略的综合判断：综合信号为{final_signal}，共识度为{consensus_level}，冲突强度为{conflict_severity}。"
+        base = f"來自 {opinion_count} 個策略的綜合判斷：綜合訊號為{final_signal}，共識度為{consensus_level}，衝突強度為{conflict_severity}。"
     else:
-        base = f"来自 {opinion_count} 个策略的综合判断：综合信号为{final_signal}，共识度为{consensus_level}，未检测到策略冲突。"
+        base = f"來自 {opinion_count} 個策略的綜合判斷：綜合訊號為{final_signal}，共識度為{consensus_level}，未偵測到策略衝突。"
     return base
 
 
@@ -1560,24 +1642,24 @@ def get_sentiment_label(score: int, language: Optional[str]) -> str:
         return "매우 비관"
 
     if score >= 80:
-        return "极度乐观"
+        return "極度樂觀"
     if score >= 60:
-        return "乐观"
+        return "樂觀"
     if score >= 40:
         return "中性"
     if score >= 20:
-        return "悲观"
-    return "极度悲观"
+        return "悲觀"
+    return "極度悲觀"
 
 
 _CHAT_FAILURE_TEMPLATES = {
-    "zh": "[分析失败] {detail}",
+    "zh": "[分析失敗] {detail}",
     "en": "[Analysis Failed] {detail}",
     "ko": "[분석 실패] {detail}",
 }
 
 _CHAT_UNKNOWN_ERROR_BY_LANGUAGE = {
-    "zh": "未知错误",
+    "zh": "未知錯誤",
     "en": "Unknown error",
     "ko": "알 수 없는 오류",
 }
