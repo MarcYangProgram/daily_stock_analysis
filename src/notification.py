@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """
 ===================================
-A股自选股智能分析系统 - 通知层
+A股自選股智能分析系統 - 通知層
 ===================================
 
-职责：
-1. 汇总分析结果生成日报
-2. 支持 Markdown 格式输出
-3. 多渠道推送（自动识别）：
-   - 企业微信 Webhook
-   - 飞书 Webhook
+職責：
+1. 彙總分析結果生成日報
+2. 支持 Markdown 格式輸出
+3. 多渠道推送（自動識別）：
+   - 企業微信 Webhook
+   - 飛書 Webhook
    - Telegram Bot
-   - 邮件 SMTP
-   - Pushover（手机/桌面推送）
+   - 郵件 SMTP
+   - Pushover（手機/桌面推送）
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import List, Dict, Any, Mapping, Optional, Sequence, Tuple, TYPE_CHECKING
+from zoneinfo import ZoneInfo
 from enum import Enum
 
 from src.config import Config, get_config
@@ -99,6 +100,160 @@ from src.notification_sender import (
 
 logger = logging.getLogger(__name__)
 
+# Reports are generated on GitHub Actions runners (UTC) but consumed in
+# Taiwan: every displayed/generated timestamp in this module uses Taipei
+# time (UTC+8) so the report date never lags a calendar day behind.
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
+
+
+def _taipei_now() -> datetime:
+    """Return the current time as a Taipei-timezone-aware datetime."""
+    return datetime.now(TAIPEI_TZ)
+
+
+# Taiwan Traditional Chinese conversion for Discord output.
+#
+# The analyzer prompt already asks the LLM for Taiwan wording and the report
+# templates in this module are written in Taiwan Traditional Chinese, but two
+# sources can still arrive in simplified Chinese: shared labels from
+# report_language.py (whose `zh` strings are simplified) and free text the
+# LLM echoes in simplified form. Normalizing the final Discord payload here
+# keeps the fix in one place without touching the shared label module or
+# other channels. Only Discord is converted; other channels are untouched.
+_TW_PHRASES_SIMPLIFIED = {
+    '买入': '買進', '买入信号': '買進訊號', '仓位': '部位', '信息': '資訊', '修复': '修復', '停牌': '暫停交易',
+    '减仓': '減碼', '加仓': '加碼', '卖出': '賣出', '卖出信号': '賣出訊號', '反复': '反覆', '台币': '台幣',
+    '哪里': '哪裡', '复制': '複製', '复杂': '複雜', '复核': '複核', '复用': '複用', '复盘': '複盤',
+    '恢复': '恢復', '持仓': '持股', '持仓者': '持股者', '换手率': '週轉率', '数据': '資料', '新台币': '新臺幣',
+    '次优买入点': '次佳買進點', '止损': '停損', '止损位': '停損價', '止盈': '停利', '止盈位': '停利價', '理想买入点': '理想買進點',
+    '目标位': '目標價', '程序': '程式', '空仓': '空手', '空仓者': '空手者', '网络': '網路', '视频': '影片',
+    '账户': '帳戶', '质量': '品質', '软件': '軟體', '这里': '這裡', '退市': '下市', '通过': '透過',
+    '那里': '那裡', '里面': '裡面', '重复': '重複',
+}
+
+_TW_PHRASES_TRADITIONAL = {
+    '信息': '資訊', '倉位': '部位', '停牌': '暫停交易', '加倉': '加碼', '持倉': '持股', '持倉者': '持股者',
+    '換手率': '週轉率', '數據': '資料', '次優買入點': '次佳買進點', '止損': '停損', '止損位': '停損價', '止盈': '停利',
+    '止盈位': '停利價', '減倉': '減碼', '理想買入點': '理想買進點', '目標位': '目標價', '程序': '程式', '空倉': '空手',
+    '空倉者': '空手者', '網絡': '網路', '視頻': '影片', '買入': '買進', '買入信號': '買進訊號', '賣出信號': '賣出訊號',
+    '質量': '品質', '賬戶': '帳戶', '軟件': '軟體', '退市': '下市', '通過': '透過',
+}
+
+# Single-character simplified -> traditional map, derived from the
+# repository's own Chinese vocabulary (OpenCC s2tw, single-character
+# conversion). Ambiguous characters (复/只/干/台/里/制/注/系/著/面/种)
+# are NOT mapped here; they are handled by the phrase tables above or
+# left unchanged when the glyph is identical in both scripts.
+_TW_CHARS = {
+    '万': '萬', '与': '與', '专': '專', '业': '業', '东': '東', '丢': '丟',
+    '两': '兩', '严': '嚴', '个': '個', '临': '臨', '为': '為', '么': '麼',
+    '义': '義', '乐': '樂', '习': '習', '书': '書', '买': '買', '争': '爭',
+    '于': '於', '亏': '虧', '云': '雲', '亚': '亞', '产': '產', '亿': '億',
+    '仅': '僅', '从': '從', '仓': '倉', '仪': '儀', '们': '們', '价': '價',
+    '优': '優', '会': '會', '传': '傳', '伪': '偽', '体': '體', '余': '餘',
+    '债': '債', '兑': '兌', '兰': '蘭', '关': '關', '内': '內', '写': '寫',
+    '冲': '衝', '决': '決', '况': '況', '净': '淨', '准': '準', '减': '減',
+    '凑': '湊', '几': '幾', '凭': '憑', '击': '擊', '划': '劃', '则': '則',
+    '创': '創', '别': '別', '剥': '剝', '剧': '劇', '务': '務', '动': '動',
+    '势': '勢', '区': '區', '协': '協', '单': '單', '卖': '賣', '占': '佔',
+    '卢': '盧', '却': '卻', '历': '歷', '压': '壓', '参': '參', '发': '發',
+    '变': '變', '叙': '敘', '叶': '葉', '号': '號', '后': '後', '启': '啟',
+    '员': '員', '响': '響', '围': '圍', '国': '國', '图': '圖', '场': '場',
+    '块': '塊', '声': '聲', '处': '處', '备': '備', '够': '夠', '头': '頭',
+    '宁': '寧', '实': '實', '审': '審', '宽': '寬', '对': '對', '导': '導',
+    '将': '將', '尔': '爾', '尝': '嘗', '尽': '盡', '层': '層', '属': '屬',
+    '币': '幣', '师': '師', '带': '帶', '帧': '幀', '并': '並', '库': '庫',
+    '应': '應', '废': '廢', '开': '開', '异': '異', '弃': '棄', '弹': '彈',
+    '强': '強', '归': '歸', '当': '當', '录': '錄', '征': '徵', '径': '徑',
+    '态': '態', '总': '總', '恒': '恆', '恶': '惡', '惯': '慣', '战': '戰',
+    '户': '戶', '执': '執', '扩': '擴', '扰': '擾', '抛': '拋', '护': '護',
+    '报': '報', '拟': '擬', '择': '擇', '挂': '掛', '损': '損', '换': '換',
+    '据': '據', '携': '攜', '撑': '撐', '敛': '斂', '数': '數', '断': '斷',
+    '无': '無', '旧': '舊', '时': '時', '显': '顯', '暂': '暫', '术': '術',
+    '机': '機', '杀': '殺', '权': '權', '条': '條', '来': '來', '极': '極',
+    '构': '構', '标': '標', '栏': '欄', '样': '樣', '档': '檔', '桥': '橋',
+    '检': '檢', '横': '橫', '毕': '畢', '汇': '匯', '汤': '湯', '沟': '溝',
+    '没': '沒', '沪': '滬', '泪': '淚', '洁': '潔', '洒': '灑', '浅': '淺',
+    '测': '測', '浓': '濃', '润': '潤', '涨': '漲', '温': '溫', '游': '遊',
+    '满': '滿', '滤': '濾', '灯': '燈', '点': '點', '炼': '煉', '烟': '煙',
+    '烦': '煩', '烧': '燒', '热': '熱', '牵': '牽', '状': '狀', '狭': '狹',
+    '猎': '獵', '猪': '豬', '猫': '貓', '献': '獻', '玛': '瑪', '环': '環',
+    '现': '現', '琼': '瓊', '画': '畫', '疗': '療', '疯': '瘋', '皱': '皺',
+    '盐': '鹽', '监': '監', '盖': '蓋', '盗': '盜', '盘': '盤', '矿': '礦',
+    '码': '碼', '砖': '磚', '础': '礎', '确': '確', '礼': '禮', '禅': '禪',
+    '离': '離', '种': '種', '积': '積', '称': '稱', '税': '稅', '稳': '穩',
+    '窝': '窩', '窥': '窺', '竞': '競', '笋': '筍', '筑': '築', '筛': '篩',
+    '筹': '籌', '签': '籤', '简': '簡', '篮': '籃', '类': '類', '粮': '糧',
+    '紧': '緊', '红': '紅', '约': '約', '级': '級', '纪': '紀', '纯': '純',
+    '纳': '納', '线': '線', '组': '組', '细': '細', '终': '終', '经': '經',
+    '绑': '綁', '结': '結', '绕': '繞', '给': '給', '绝': '絕', '统': '統',
+    '继': '繼', '绩': '績', '绪': '緒', '续': '續', '绳': '繩', '维': '維',
+    '综': '綜', '缀': '綴', '缓': '緩', '编': '編', '缠': '纏', '缩': '縮',
+    '缴': '繳', '网': '網', '罚': '罰', '职': '職', '联': '聯', '脸': '臉',
+    '腾': '騰', '舆': '輿', '舍': '捨', '舰': '艦', '节': '節', '范': '範',
+    '荐': '薦', '荡': '蕩', '药': '藥', '获': '獲', '营': '營', '葱': '蔥',
+    '蓝': '藍', '蕴': '蘊', '蚀': '蝕', '蚂': '螞', '蝉': '蟬', '补': '補',
+    '装': '裝', '见': '見', '观': '觀', '规': '規', '视': '視', '览': '覽',
+    '触': '觸', '誉': '譽', '计': '計', '认': '認', '让': '讓', '议': '議',
+    '讯': '訊', '记': '記', '许': '許', '论': '論', '讼': '訟', '设': '設',
+    '访': '訪', '证': '證', '评': '評', '识': '識', '诉': '訴', '诊': '診',
+    '词': '詞', '译': '譯', '试': '試', '话': '話', '询': '詢', '该': '該',
+    '详': '詳', '语': '語', '误': '誤', '说': '說', '请': '請', '诺': '諾',
+    '读': '讀', '课': '課', '谁': '誰', '调': '調', '谈': '談', '谣': '謠',
+    '谨': '謹', '负': '負', '贡': '貢', '财': '財', '责': '責', '败': '敗',
+    '货': '貨', '质': '質', '贪': '貪', '贫': '貧', '贱': '賤', '贴': '貼',
+    '贵': '貴', '贺': '賀', '贼': '賊', '贾': '賈', '资': '資', '赋': '賦',
+    '赎': '贖', '赏': '賞', '赚': '賺', '赛': '賽', '赞': '讚', '赠': '贈',
+    '趋': '趨', '跃': '躍', '踪': '蹤', '车': '車', '轨': '軌', '转': '轉',
+    '轮': '輪', '轻': '輕', '载': '載', '较': '較', '辑': '輯', '输': '輸',
+    '边': '邊', '达': '達', '过': '過', '运': '運', '还': '還', '这': '這',
+    '进': '進', '违': '違', '连': '連', '迟': '遲', '适': '適', '选': '選',
+    '逻': '邏', '遗': '遺', '邮': '郵', '邻': '鄰', '酱': '醬', '采': '採',
+    '释': '釋', '针': '針', '钉': '釘', '钓': '釣', '钟': '鍾', '钱': '錢',
+    '铜': '銅', '铝': '鋁', '铭': '銘', '铲': '鏟', '银': '銀', '链': '鏈',
+    '错': '錯', '键': '鍵', '长': '長', '闪': '閃', '闭': '閉', '问': '問',
+    '间': '間', '闷': '悶', '闻': '聞', '队': '隊', '阳': '陽', '阴': '陰',
+    '阵': '陣', '阶': '階', '际': '際', '陈': '陳', '险': '險', '随': '隨',
+    '隐': '隱', '雾': '霧', '静': '靜', '韩': '韓', '顶': '頂', '项': '項',
+    '顺': '順', '须': '須', '顽': '頑', '顿': '頓', '颂': '頌', '预': '預',
+    '领': '領', '颗': '顆', '题': '題', '颜': '顏', '额': '額', '风': '風',
+    '飞': '飛', '饭': '飯', '饮': '飲', '马': '馬', '驰': '馳', '驱': '驅',
+    '验': '驗', '鱼': '魚', '鸟': '鳥', '鸣': '鳴', '黄': '黃', '齐': '齊',
+    '龙': '龍', '龟': '龜',    '电': '電', '脑': '腦', '软': '軟', '频': '頻',
+
+}
+
+_TW_PHRASES_SIMPLIFIED_SORTED = sorted(
+    _TW_PHRASES_SIMPLIFIED.items(), key=lambda kv: -len(kv[0])
+)
+_TW_PHRASES_TRADITIONAL_SORTED = sorted(
+    _TW_PHRASES_TRADITIONAL.items(), key=lambda kv: -len(kv[0])
+)
+
+_NTD_PLACEHOLDER = "\x00NTD\x00"
+
+
+def _to_taiwan_traditional(text: str) -> str:
+    """Convert simplified / mainland wording in *text* to Taiwan usage.
+
+    ASCII content (JSON keys, enum values, stock codes, URLs, markdown
+    markers, emoji) is untouched; only CJK text is rewritten.
+    """
+    if not text or not any("\u4e00" <= ch <= "\u9fff" for ch in text):
+        return text
+    for src, dst in _TW_PHRASES_SIMPLIFIED_SORTED:
+        if src in text:
+            text = text.replace(src, dst)
+    text = "".join(_TW_CHARS.get(ch, ch) for ch in text)
+    for src, dst in _TW_PHRASES_TRADITIONAL_SORTED:
+        if src in text:
+            text = text.replace(src, dst)
+    # Taiwan keeps 台 except in the currency name 新臺幣.
+    text = text.replace("新臺幣", _NTD_PLACEHOLDER)
+    text = text.replace("臺", "台")
+    text = text.replace(_NTD_PLACEHOLDER, "新臺幣")
+    text = text.replace("覆盤", "複盤")
+    return text
 
 def _safe_float(value: Any) -> Optional[float]:
     """Best-effort float conversion; handles `"3.2%"` and `"1,234"` shapes."""
@@ -192,22 +347,22 @@ if TYPE_CHECKING:
 
 
 class NotificationChannel(Enum):
-    """通知渠道类型"""
-    WECHAT = "wechat"      # 企业微信
+    """通知渠道類型"""
+    WECHAT = "wechat"      # 企業微信
     DINGTALK = "dingtalk"
-    FEISHU = "feishu"      # 飞书
+    FEISHU = "feishu"      # 飛書
     TELEGRAM = "telegram"  # Telegram
-    EMAIL = "email"        # 邮件
-    PUSHOVER = "pushover"  # Pushover（手机/桌面推送）
+    EMAIL = "email"        # 郵件
+    PUSHOVER = "pushover"  # Pushover（手機/桌面推送）
     NTFY = "ntfy"          # ntfy
     GOTIFY = "gotify"      # Gotify
-    PUSHPLUS = "pushplus"  # PushPlus（国内推送服务）
-    SERVERCHAN3 = "serverchan3"  # Server酱3（手机APP推送服务）
-    CUSTOM = "custom"      # 自定义 Webhook
-    DISCORD = "discord"    # Discord 机器人 (Bot)
+    PUSHPLUS = "pushplus"  # PushPlus（國內推送服務）
+    SERVERCHAN3 = "serverchan3"  # Server醬3（手機APP推送服務）
+    CUSTOM = "custom"      # 自定義 Webhook
+    DISCORD = "discord"    # Discord 機器人 (Bot)
     SLACK = "slack"        # Slack
     ASTRBOT = "astrbot"
-    WECOM_AIBOT = "wecom_aibot"  # 企微智能机器人（长连接主动推送，默认关）
+    WECOM_AIBOT = "wecom_aibot"  # 企微智能機器人（長連接主動推送，默認關）
     UNKNOWN = "unknown"    # 未知
 
 
@@ -236,30 +391,30 @@ class NotificationDispatchResult:
 
 class ChannelDetector:
     """
-    渠道检测器 - 简化版
+    渠道檢測器 - 簡化版
 
-    根据配置直接判断渠道类型（不再需要 URL 解析）
+    根據配置直接判斷渠道類型（不再需要 URL 解析）
     """
 
     @staticmethod
     def get_channel_name(channel: NotificationChannel) -> str:
-        """获取渠道中文名称"""
+        """獲取渠道中文名稱"""
         names = {
-            NotificationChannel.WECHAT: "企业微信",
-            NotificationChannel.FEISHU: "飞书",
-            NotificationChannel.DINGTALK: "钉钉",
+            NotificationChannel.WECHAT: "企業微信",
+            NotificationChannel.FEISHU: "飛書",
+            NotificationChannel.DINGTALK: "釘釘",
             NotificationChannel.TELEGRAM: "Telegram",
-            NotificationChannel.EMAIL: "邮件",
+            NotificationChannel.EMAIL: "郵件",
             NotificationChannel.PUSHOVER: "Pushover",
             NotificationChannel.NTFY: "ntfy",
             NotificationChannel.GOTIFY: "Gotify",
             NotificationChannel.PUSHPLUS: "PushPlus",
-            NotificationChannel.SERVERCHAN3: "Server酱3",
-            NotificationChannel.CUSTOM: "自定义Webhook",
-            NotificationChannel.DISCORD: "Discord机器人",
+            NotificationChannel.SERVERCHAN3: "Server醬3",
+            NotificationChannel.CUSTOM: "自定義Webhook",
+            NotificationChannel.DISCORD: "Discord機器人",
             NotificationChannel.SLACK: "Slack",
-            NotificationChannel.ASTRBOT: "ASTRBOT机器人",
-            NotificationChannel.WECOM_AIBOT: "企微智能机器人推送",
+            NotificationChannel.ASTRBOT: "ASTRBOT機器人",
+            NotificationChannel.WECOM_AIBOT: "企微智能機器人推送",
             NotificationChannel.UNKNOWN: "未知渠道",
         }
         return names.get(channel, "未知渠道")
@@ -283,35 +438,35 @@ class NotificationService(
     WecomAibotSender
 ):
     """
-    通知服务
+    通知服務
 
-    职责：
-    1. 生成 Markdown 格式的分析日报
-    2. 向所有已配置的渠道推送消息（多渠道并发）
-    3. 支持本地保存日报
+    職責：
+    1. 生成 Markdown 格式的分析日報
+    2. 向所有已配置的渠道推送消息（多渠道併發）
+    3. 支持本地保存日報
 
     支持的渠道：
-    - 企业微信 Webhook
-    - 飞书 Webhook
+    - 企業微信 Webhook
+    - 飛書 Webhook
     - Telegram Bot
-    - 邮件 SMTP
-    - Pushover（手机/桌面推送）
+    - 郵件 SMTP
+    - Pushover（手機/桌面推送）
 
-    注意：所有已配置的渠道都会收到推送
+    注意：所有已配置的渠道都會收到推送
     """
 
     def __init__(self, source_message: Optional[BotMessage] = None):
         """
-        初始化通知服务
+        初始化通知服務
 
-        检测所有已配置的渠道，推送时会向所有渠道发送
+        檢測所有已配置的渠道，推送時會向所有渠道發送
         """
         config = get_config()
         self._config = config
         self._source_message = source_message
         self._context_channels: List[str] = []
 
-        # Markdown 转图片（Issue #289）
+        # Markdown 轉圖片（Issue #289）
         self._markdown_to_image_channels = set(
             getattr(config, 'markdown_to_image_channels', []) or []
         )
@@ -319,7 +474,7 @@ class NotificationService(
             config, 'markdown_to_image_max_chars', 15000
         )
 
-        # 仅分析结果摘要（Issue #262）：true 时只推送汇总，不含个股详情
+        # 僅分析結果摘要（Issue #262）：true 時只推送彙總，不含個股詳情
         self._report_summary_only = getattr(config, 'report_summary_only', False)
         self._report_show_llm_model = getattr(config, 'report_show_llm_model', True)
         self._history_compare_cache: Dict[Tuple[int, str, Tuple[Tuple[str, str], ...]], Dict[str, List[Dict[str, Any]]]] = {}
@@ -341,12 +496,12 @@ class NotificationService(
         WechatSender.__init__(self, config)
         DingtalkSender.__init__(self, config)
 
-        # 检测所有已配置的渠道
+        # 檢測所有已配置的渠道
         self._available_channels = self._detect_all_channels()
         if self._extract_dingtalk_session_webhook() is not None:
-            self._context_channels.append("钉钉会话")
+            self._context_channels.append("釘釘會話")
         if self._extract_feishu_reply_info() is not None:
-            self._context_channels.append("飞书会话")
+            self._context_channels.append("飛書會話")
 
         if not self._available_channels and not self._context_channels:
             logger.warning("No valid notification channels configured; push notifications will not be sent")
@@ -425,10 +580,10 @@ class NotificationService(
 
     @staticmethod
     def _empty_news_disclosure(result: "AnalysisResult", language: str = "zh") -> Optional[str]:
-        """新闻检索未执行或零命中时返回对应披露文案。
+        """新聞檢索未執行或零命中時返回對應披露文案。
 
-        判定与文案由 src/services/empty_news 统一持有；字符串拼接渲染器与模板
-        渲染链路共用同一实现，避免同一份分析结果在部分渠道披露、另一些渠道沉默。
+        判定與文案由 src/services/empty_news 統一持有；字符串拼接渲染器與模板
+        渲染鏈路共用同一實現，避免同一份分析結果在部分渠道披露、另一些渠道沉默。
         """
         from src.services.empty_news import empty_news_disclosure
 
@@ -526,13 +681,13 @@ class NotificationService(
         currency = report.get("currency") if isinstance(report.get("currency"), str) else None
 
         fin_pairs = (
-            (labels.get("report_date_label", "报告期"), self._format_text(report.get("report_date"))),
-            (labels.get("revenue_label", "营业收入"), self._format_amount_cn(report.get("revenue"), currency)),
-            (labels.get("net_profit_label", "归母净利润"), self._format_amount_cn(report.get("net_profit_parent"), currency)),
-            (labels.get("operating_cash_flow_label", "经营现金流"), self._format_amount_cn(report.get("operating_cash_flow"), currency)),
+            (labels.get("report_date_label", "報告期"), self._format_text(report.get("report_date"))),
+            (labels.get("revenue_label", "營業收入"), self._format_amount_cn(report.get("revenue"), currency)),
+            (labels.get("net_profit_label", "歸母淨利潤"), self._format_amount_cn(report.get("net_profit_parent"), currency)),
+            (labels.get("operating_cash_flow_label", "經營現金流"), self._format_amount_cn(report.get("operating_cash_flow"), currency)),
             (labels.get("roe_label", "ROE"), self._format_percent(report.get("roe") if report.get("roe") is not None else growth.get("roe"))),
-            (labels.get("revenue_yoy_label", "营收同比"), self._format_percent(growth.get("revenue_yoy"))),
-            (labels.get("net_profit_yoy_label", "净利同比"), self._format_percent(growth.get("net_profit_yoy"))),
+            (labels.get("revenue_yoy_label", "營收同比"), self._format_percent(growth.get("revenue_yoy"))),
+            (labels.get("net_profit_yoy_label", "淨利同比"), self._format_percent(growth.get("net_profit_yoy"))),
             (labels.get("gross_margin_label", "毛利率"), self._format_percent(growth.get("gross_margin"))),
         )
         financials = [MetricVM(label=k, value=v) for k, v in fin_pairs if v and v != "N/A"]
@@ -543,8 +698,8 @@ class NotificationService(
         latest_event = events[0] if events and isinstance(events[0], dict) else {}
         ttm_count = dividend_data.get("ttm_event_count")
         div_pairs = (
-            (labels.get("ttm_cash_dividend_label", "近12月每股分红"), self._format_per_share(dividend_data.get("ttm_cash_dividend_per_share"), div_currency)),
-            (labels.get("ttm_event_count_label", "分红次数"), str(ttm_count) if isinstance(ttm_count, int) else "N/A"),
+            (labels.get("ttm_cash_dividend_label", "近12月每股分紅"), self._format_per_share(dividend_data.get("ttm_cash_dividend_per_share"), div_currency)),
+            (labels.get("ttm_event_count_label", "分紅次數"), str(ttm_count) if isinstance(ttm_count, int) else "N/A"),
             (labels.get("ttm_dividend_yield_label", "TTM 股息率"), self._format_percent(dividend_data.get("ttm_dividend_yield_pct"))),
             (labels.get("latest_ex_dividend_label", "最近除息日"), self._format_text(latest_event.get("ex_dividend_date") or latest_event.get("event_date"))),
         )
@@ -699,8 +854,8 @@ class NotificationService(
         if getattr(config, "astrbot_url", None):
             channels.append(NotificationChannel.ASTRBOT)
 
-        # 企微智能机器人主动推送（Issue #755 Phase 2，默认关）：总开关 +
-        # 推送开关 + 长连接凭据 + 目标 chatid 全部齐备才激活
+        # 企微智能機器人主動推送（Issue #755 Phase 2，默認關）：總開關 +
+        # 推送開關 + 長連接憑據 + 目標 chatid 全部齊備才激活
         if (
             getattr(config, "wecom_aibot_enabled", False)
             and getattr(config, "wecom_aibot_push_enabled", False)
@@ -714,7 +869,7 @@ class NotificationService(
 
     def _detect_all_channels(self) -> List[NotificationChannel]:
         """
-        检测所有已配置的渠道
+        檢測所有已配置的渠道
 
         Returns:
             已配置的渠道列表
@@ -722,11 +877,11 @@ class NotificationService(
         return self.detect_configured_channels(self._config)
 
     def is_available(self) -> bool:
-        """检查通知服务是否可用（至少有一个渠道或上下文渠道）"""
+        """檢查通知服務是否可用（至少有一個渠道或上下文渠道）"""
         return len(self._available_channels) > 0 or self._has_context_channel()
 
     def get_available_channels(self) -> List[NotificationChannel]:
-        """获取所有已配置的渠道"""
+        """獲取所有已配置的渠道"""
         return self._available_channels
 
     def get_channels_for_route(
@@ -766,10 +921,10 @@ class NotificationService(
         return [channel for channel in target_channels if channel.value in allowed]
 
     def get_channel_names(self) -> str:
-        """获取所有已配置渠道的名称"""
+        """獲取所有已配置渠道的名稱"""
         names = [ChannelDetector.get_channel_name(ch) for ch in self._available_channels]
         if self._has_context_channel():
-            names.append("钉钉会话")
+            names.append("釘釘會話")
         return ', '.join(names)
 
     def evaluate_noise_control(
@@ -803,7 +958,7 @@ class NotificationService(
 
     # ===== Context channel =====
     def _has_context_channel(self) -> bool:
-        """判断是否存在基于消息上下文的临时渠道（如钉钉会话、飞书会话、企微智能机器人会话）"""
+        """判斷是否存在基於消息上下文的臨時渠道（如釘釘會話、飛書會話、企微智能機器人會話）"""
         return (
             self._extract_dingtalk_session_webhook() is not None
             or self._extract_feishu_reply_info() is not None
@@ -819,7 +974,7 @@ class NotificationService(
         return str(platform or "").lower()
 
     def _extract_telegram_context_chat_id(self) -> Optional[str]:
-        """从来源消息中提取 Telegram 上下文 chat_id（用于异步回复）。"""
+        """從來源消息中提取 Telegram 上下文 chat_id（用於異步回覆）。"""
         if not isinstance(self._source_message, BotMessage):
             return None
         if self._source_platform() != "telegram":
@@ -843,11 +998,11 @@ class NotificationService(
         return not self._has_context_channel()
 
     def _extract_wecom_aibot_context(self) -> Optional[Dict[str, str]]:
-        """从来源消息中提取企微智能机器人会话标识（用于 aibot_send_msg 异步回复）。
+        """從來源消息中提取企微智能機器人會話標識（用於 aibot_send_msg 異步回覆）。
 
-        会话键：群聊为回调帧携带的 chatid，单聊为 from.userid（官方协议：单聊
-        主动推送 chatid 即填用户 userid；非超管创建的机器人该值为密文，原样
-        透传——见 bot/platforms/wecom_aibot.py 的已知限制说明）。
+        會話鍵：群聊為回調幀攜帶的 chatid，單聊為 from.userid（官方協議：單聊
+        主動推送 chatid 即填用戶 userid；非超管創建的機器人該值為密文，原樣
+        透傳——見 bot/platforms/wecom_aibot.py 的已知限制說明）。
         """
         if not isinstance(self._source_message, BotMessage):
             return None
@@ -863,7 +1018,7 @@ class NotificationService(
         return None
 
     def _extract_dingtalk_session_webhook(self) -> Optional[str]:
-        """从来源消息中提取钉钉会话 Webhook（用于 Stream 模式回复）"""
+        """從來源消息中提取釘釘會話 Webhook（用於 Stream 模式回覆）"""
         if not isinstance(self._source_message, BotMessage):
             return None
         raw_data = getattr(self._source_message, "raw_data", {}) or {}
@@ -881,7 +1036,7 @@ class NotificationService(
 
     def _extract_feishu_reply_info(self) -> Optional[Dict[str, str]]:
         """
-        从来源消息中提取飞书回复信息（用于 Stream 模式回复）
+        從來源消息中提取飛書回覆資訊（用於 Stream 模式回覆）
 
         Returns:
             包含 chat_id 的字典，或 None
@@ -897,11 +1052,11 @@ class NotificationService(
 
     def send_to_context(self, content: str, *, viewmodel: Optional[Any] = None) -> bool:
         """
-        向基于消息上下文的渠道发送消息（例如钉钉/飞书/企微/Telegram 会话）
+        向基於消息上下文的渠道發送消息（例如釘釘/飛書/企微/Telegram 會話）
 
         Args:
-            content: Markdown 格式内容
-            viewmodel: 可选结构化报告 ViewModel；缺失时若匹配最近一次聚合报告则自动构建
+            content: Markdown 格式內容
+            viewmodel: 可選結構化報告 ViewModel；缺失時若匹配最近一次聚合報告則自動構建
         """
         effective_vm = viewmodel
         if effective_vm is None and self._has_context_channel():
@@ -930,13 +1085,13 @@ class NotificationService(
 
     def _send_via_source_context(self, content: str, *, viewmodel: Optional[Any] = None) -> bool:
         """
-        使用消息上下文（如钉钉/飞书会话）发送一份报告
+        使用消息上下文（如釘釘/飛書會話）發送一份報告
 
-        主要用于从机器人 Stream 模式触发的任务，确保结果能回到触发的会话。
+        主要用於從機器人 Stream 模式觸發的任務，確保結果能回到觸發的會話。
         """
         success = False
 
-        # 尝试钉钉会话
+        # 嘗試釘釘會話
         session_webhook = self._extract_dingtalk_session_webhook()
         if session_webhook:
             try:
@@ -948,7 +1103,7 @@ class NotificationService(
             except Exception as e:
                 logger.error(f"DingTalk session (Stream) send exception: {e}")
 
-        # 尝试飞书会话
+        # 嘗試飛書會話
         feishu_info = self._extract_feishu_reply_info()
         if feishu_info:
             try:
@@ -972,7 +1127,7 @@ class NotificationService(
             except Exception as e:
                 logger.error(f"Feishu session (Stream) send exception: {e}")
 
-        # 尝试 Telegram 会话上下文（按来源 chat_id 回执）
+        # 嘗試 Telegram 會話上下文（按來源 chat_id 回執）
         telegram_chat_id = self._extract_telegram_context_chat_id()
         if telegram_chat_id:
             try:
@@ -992,7 +1147,7 @@ class NotificationService(
             except Exception as e:
                 logger.error(f"Telegram context session send exception: {e}")
 
-        # 尝试企微智能机器人会话上下文（aibot_send_msg 回来源会话）
+        # 嘗試企微智能機器人會話上下文（aibot_send_msg 回來源會話）
         wecom_context = self._extract_wecom_aibot_context()
         if wecom_context:
             try:
@@ -1024,11 +1179,11 @@ class NotificationService(
         *,
         viewmodel: Optional[Any] = None,
     ) -> bool:
-        """通过企微智能机器人长连接（aibot_send_msg）发送消息到来源会话。
+        """透過企微智能機器人長連接（aibot_send_msg）發送消息到來源會話。
 
-        前置条件（官方协议）：目标用户/会话须先与机器人建过会话；长连接客户端
-        须在运行（WECOM_AIBOT_ENABLED=true 且 SDK 可用）。违反时由适配器回执
-        errcode 非零并记日志，此处按失败返回。
+        前置條件（官方協議）：目標用戶/會話須先與機器人建過會話；長連接客戶端
+        須在運行（WECOM_AIBOT_ENABLED=true 且 SDK 可用）。違反時由適配器回執
+        errcode 非零並記日誌，此處按失敗返回。
         """
         try:
             from bot.platforms.wecom_aibot import (
@@ -1140,15 +1295,15 @@ class NotificationService(
         viewmodel: Optional[Any] = None,
     ) -> bool:
         """
-        通过飞书 Stream 模式发送消息到指定会话
+        透過飛書 Stream 模式發送消息到指定會話
 
         Args:
-            chat_id: 飞书会话 ID
-            content: 消息内容
-            viewmodel: 可选结构化报告 ViewModel
+            chat_id: 飛書會話 ID
+            content: 消息內容
+            viewmodel: 可選結構化報告 ViewModel
 
         Returns:
-            是否发送成功
+            是否發送成功
         """
         try:
             from bot.platforms.feishu_stream import FeishuReplyClient, FEISHU_SDK_AVAILABLE
@@ -1166,13 +1321,13 @@ class NotificationService(
                 logger.warning("Feishu APP_ID or APP_SECRET not configured")
                 return False
 
-            # 创建回复客户端
+            # 創建回覆客戶端
             reply_client = FeishuReplyClient(app_id, app_secret)
 
             if viewmodel is not None and self._supports_viewmodel_kwarg(reply_client.send_to_chat):
                 return reply_client.send_to_chat(chat_id, content, viewmodel=viewmodel)
 
-            # 飞书文本消息有长度限制，需要分批发送
+            # 飛書文本消息有長度限制，需要分批發送
             max_bytes = getattr(config, 'feishu_max_bytes', 20000)
             content = strip_hidden_markdown_metadata(content).strip()
             content_bytes = len(content.encode('utf-8'))
@@ -1197,23 +1352,23 @@ class NotificationService(
         max_bytes: int
     ) -> bool:
         """
-        分批发送长消息到飞书（Stream 模式）
+        分批發送長消息到飛書（Stream 模式）
 
         Args:
-            reply_client: FeishuReplyClient 实例
-            chat_id: 飞书会话 ID
-            content: 完整消息内容
-            max_bytes: 单条消息最大字节数
+            reply_client: FeishuReplyClient 實例
+            chat_id: 飛書會話 ID
+            content: 完整消息內容
+            max_bytes: 單條消息最大字節數
 
         Returns:
-            是否全部发送成功
+            是否全部發送成功
         """
         import time
 
         def get_bytes(s: str) -> int:
             return len(s.encode('utf-8'))
 
-        # 按段落或分隔线分割
+        # 按段落或分隔線分割
         if "\n---\n" in content:
             sections = content.split("\n---\n")
             separator = "\n---\n"
@@ -1246,11 +1401,11 @@ class NotificationService(
         if current_chunk:
             chunks.append(separator.join(current_chunk))
 
-        # 发送每个分块
+        # 發送每個分塊
         success = True
         for i, chunk in enumerate(chunks):
             if i > 0:
-                time.sleep(0.5)  # 避免请求过快
+                time.sleep(0.5)  # 避免請求過快
 
             if not reply_client.send_to_chat(chat_id, chunk):
                 success = False
@@ -1264,31 +1419,31 @@ class NotificationService(
         report_date: Optional[str] = None
     ) -> str:
         """
-        生成 Markdown 格式的日报（详细版）
+        生成 Markdown 格式的日報（詳細版）
 
         Args:
-            results: 分析结果列表
-            report_date: 报告日期（默认今天）
+            results: 分析結果列表
+            report_date: 報告日期（默認今天）
 
         Returns:
-            Markdown 格式的日报内容
+            Markdown 格式的日報內容
         """
         if report_date is None:
-            report_date = datetime.now().strftime('%Y-%m-%d')
+            report_date = _taipei_now().strftime('%Y-%m-%d')
         report_language = self._get_report_language(results)
         labels = get_report_labels(report_language)
 
-        # 标题
+        # 標題
         report_lines = [
             f"# 📅 {report_date} {labels['report_title']}",
             "",
             f"> {labels['analyzed_prefix']} **{len(results)}** {labels['stock_unit']} | "
-            f"{labels['generated_at_label']}：{datetime.now().strftime('%H:%M:%S')}",
+            f"{labels['generated_at_label']}：{_taipei_now().strftime('%H:%M:%S')}",
         ]
         self._append_market_status_line(report_lines, results, report_language)
         report_lines.extend(["---", ""])
 
-        # 按评分排序（高分在前）
+        # 按評分排序（高分在前）
         sorted_results = sorted(
             results,
             key=lambda x: x.sentiment_score,
@@ -1301,7 +1456,7 @@ class NotificationService(
         report_lines.extend([
             f"## 📊 {labels['summary_heading']}",
             "",
-            "| 指标 | 数值 |",
+            "| 指標 | 數值 |",
             "|------|------|",
             f"| 🟢 {labels['buy_label']} | **{buy_count}** {labels['stock_unit_compact']} |",
             f"| 🟡 {labels['watch_label']} | **{hold_count}** {labels['stock_unit_compact']} |",
@@ -1312,7 +1467,7 @@ class NotificationService(
             "",
         ])
 
-        # Issue #262: summary_only 时仅输出摘要，跳过个股详情
+        # Issue #262: summary_only 時僅輸出摘要，跳過個股詳情
         if self._report_summary_only:
             report_lines.extend([f"## 📊 {labels['summary_heading']}", ""])
             for r in sorted_results:
@@ -1328,7 +1483,7 @@ class NotificationService(
                     report_lines.append(news_disclosure)
         else:
             report_lines.extend([f"## 📈 {labels['report_title']}", ""])
-            # 逐个股票的详细分析
+            # 逐個股票的詳細分析
             for result in sorted_results:
                 signal_text, emoji, _ = self._get_signal_level(result)
                 confidence_stars = result.get_confidence_stars() if hasattr(result, 'get_confidence_stars') else '⭐⭐'
@@ -1344,24 +1499,24 @@ class NotificationService(
                 ])
                 self._append_market_snapshot(report_lines, result)
 
-                # 核心看点
+                # 核心看點
                 if hasattr(result, 'key_points') and result.key_points:
                     report_lines.extend([
-                        f"**🎯 核心看点**：{result.key_points}",
+                        f"**🎯 核心看點**：{result.key_points}",
                         "",
                     ])
 
-                # 买入/卖出理由
+                # 買進/賣出理由
                 if hasattr(result, 'buy_reason') and result.buy_reason:
                     report_lines.extend([
                         f"**💡 操作理由**：{result.buy_reason}",
                         "",
                     ])
 
-                # 走势分析
+                # 走勢分析
                 if hasattr(result, 'trend_analysis') and result.trend_analysis:
                     report_lines.extend([
-                        "#### 📉 走势分析",
+                        "#### 📉 走勢分析",
                         f"{result.trend_analysis}",
                         "",
                     ])
@@ -1374,24 +1529,24 @@ class NotificationService(
                     outlook_lines.append(f"- **中期（1-2周）**：{result.medium_term_outlook}")
                 if outlook_lines:
                     report_lines.extend([
-                        "#### 🔮 市场展望",
+                        "#### 🔮 市場展望",
                         *outlook_lines,
                         "",
                     ])
 
-                # 技术面分析
+                # 技術面分析
                 tech_lines = []
                 if result.technical_analysis:
-                    tech_lines.append(f"**综合**：{result.technical_analysis}")
+                    tech_lines.append(f"**綜合**：{result.technical_analysis}")
                 if hasattr(result, 'ma_analysis') and result.ma_analysis:
-                    tech_lines.append(f"**均线**：{result.ma_analysis}")
+                    tech_lines.append(f"**均線**：{result.ma_analysis}")
                 if hasattr(result, 'volume_analysis') and result.volume_analysis:
                     tech_lines.append(f"**量能**：{result.volume_analysis}")
                 if hasattr(result, 'pattern_analysis') and result.pattern_analysis:
-                    tech_lines.append(f"**形态**：{result.pattern_analysis}")
+                    tech_lines.append(f"**形態**：{result.pattern_analysis}")
                 if tech_lines:
                     report_lines.extend([
-                        "#### 📊 技术面分析",
+                        "#### 📊 技術面分析",
                         *tech_lines,
                         "",
                     ])
@@ -1401,9 +1556,9 @@ class NotificationService(
                 if hasattr(result, 'fundamental_analysis') and result.fundamental_analysis:
                     fund_lines.append(result.fundamental_analysis)
                 if hasattr(result, 'sector_position') and result.sector_position:
-                    fund_lines.append(f"**板块地位**：{result.sector_position}")
+                    fund_lines.append(f"**板塊地位**：{result.sector_position}")
                 if hasattr(result, 'company_highlights') and result.company_highlights:
-                    fund_lines.append(f"**公司亮点**：{result.company_highlights}")
+                    fund_lines.append(f"**公司亮點**：{result.company_highlights}")
                 if fund_lines:
                     report_lines.extend([
                         "#### 🏢 基本面分析",
@@ -1411,47 +1566,47 @@ class NotificationService(
                         "",
                     ])
 
-                # 消息面/情绪面
+                # 消息面/情緒面
                 news_lines = []
                 if result.news_summary:
-                    news_lines.append(f"**新闻摘要**：{result.news_summary}")
+                    news_lines.append(f"**新聞摘要**：{result.news_summary}")
                 if hasattr(result, 'market_sentiment') and result.market_sentiment:
-                    news_lines.append(f"**市场情绪**：{result.market_sentiment}")
+                    news_lines.append(f"**市場情緒**：{result.market_sentiment}")
                 if hasattr(result, 'hot_topics') and result.hot_topics:
-                    news_lines.append(f"**相关热点**：{result.hot_topics}")
+                    news_lines.append(f"**相關熱點**：{result.hot_topics}")
                 news_disclosure = self._empty_news_disclosure(result, report_language)
                 if news_lines or news_disclosure:
-                    report_lines.append("#### 📰 消息面/情绪面")
+                    report_lines.append("#### 📰 消息面/情緒面")
                     if news_disclosure:
                         report_lines.append(news_disclosure)
                     report_lines.extend(news_lines)
                     report_lines.append("")
 
-                # 综合分析
+                # 綜合分析
                 if result.analysis_summary:
                     report_lines.extend([
-                        "#### 📝 综合分析",
+                        "#### 📝 綜合分析",
                         result.analysis_summary,
                         "",
                     ])
 
-                # 风险提示
+                # 風險提示
                 if hasattr(result, 'risk_warning') and result.risk_warning:
                     report_lines.extend([
-                        f"⚠️ **风险提示**：{result.risk_warning}",
+                        f"⚠️ **風險提示**：{result.risk_warning}",
                         "",
                     ])
 
-                # 数据来源说明
+                # 資料來源說明
                 if hasattr(result, 'search_performed') and result.search_performed:
-                    report_lines.append("*🔍 已执行联网搜索*")
+                    report_lines.append("*🔍 已執行聯網搜索*")
                 self._append_data_sources_line(report_lines, result, labels)
 
-                # 错误信息（如果有）
+                # 錯誤資訊（如果有）
                 if not result.success and result.error_message:
                     report_lines.extend([
                         "",
-                        f"❌ **分析异常**：{result.error_message[:100]}",
+                        f"❌ **分析異常**：{result.error_message[:100]}",
                     ])
 
                 report_lines.extend([
@@ -1460,10 +1615,10 @@ class NotificationService(
                     "",
                 ])
 
-        # 底部信息（去除免责声明）
+        # 底部資訊（去除免責聲明）
         report_lines.extend([
             "",
-            f"*{labels['generated_at_label']}：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
+            f"*{labels['generated_at_label']}：{_taipei_now().strftime('%Y-%m-%d %H:%M:%S')}*",
         ])
 
         return "\n".join(report_lines)
@@ -1613,16 +1768,16 @@ class NotificationService(
         report_date: Optional[str] = None
     ) -> str:
         """
-        生成决策仪表盘格式的日报（详细版）
+        生成決策儀表盤格式的日報（詳細版）
 
-        格式：市场概览 + 重要信息 + 核心结论 + 数据透视 + 作战计划
+        格式：市場概覽 + 重要資訊 + 核心結論 + 資料透視 + 作戰計劃
 
         Args:
-            results: 分析结果列表
-            report_date: 报告日期（默认今天）
+            results: 分析結果列表
+            report_date: 報告日期（默認今天）
 
         Returns:
-            Markdown 格式的决策仪表盘日报
+            Markdown 格式的決策儀表盤日報
         """
         config = get_config()
         report_language = self._get_report_language(results)
@@ -1636,9 +1791,13 @@ class NotificationService(
             return zh
 
         reason_label = _nlabel("Rationale", "操作理由", "판단 근거")
+        # "风险提示" / "技术面" are cross-module contract keys: share_image.py
+        # substring-matches them to build the share-image poster. Keep them in
+        # simplified Chinese; Discord text is normalized by
+        # _to_taiwan_traditional() at send time.
         risk_warning_label = _nlabel("Risk Warning", "风险提示", "리스크 경고")
         technical_heading = _nlabel("Technicals", "技术面", "기술적 분석")
-        ma_label = _nlabel("Moving Averages", "均线", "이동평균")
+        ma_label = _nlabel("Moving Averages", "均線", "이동평균")
         volume_analysis_label = _nlabel("Volume", "量能", "거래량")
         news_heading = _nlabel("News Flow", "消息面", "뉴스 흐름")
         if getattr(config, 'report_renderer_enabled', False) and results:
@@ -1657,9 +1816,9 @@ class NotificationService(
                 return out
 
         if report_date is None:
-            report_date = datetime.now().strftime('%Y-%m-%d')
+            report_date = _taipei_now().strftime('%Y-%m-%d')
 
-        # 按评分排序（高分在前）
+        # 按評分排序（高分在前）
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
 
         buy_count, sell_count, hold_count = self._count_display_decisions(results, report_language)
@@ -1672,7 +1831,7 @@ class NotificationService(
         ]
         self._append_market_status_line(report_lines, results, report_language)
 
-        # === 新增：分析结果摘要 (Issue #112) ===
+        # === 新增：分析結果摘要 (Issue #112) ===
         if results:
             report_lines.extend([
                 f"## 📊 {labels['summary_heading']}",
@@ -1698,21 +1857,21 @@ class NotificationService(
                 "",
             ])
 
-        # 逐个股票的决策仪表盘（Issue #262: summary_only 时跳过详情）
+        # 逐個股票的決策儀表盤（Issue #262: summary_only 時跳過詳情）
         if not self._report_summary_only:
             for result in sorted_results:
                 signal_text, signal_emoji, signal_tag = self._get_signal_level(result)
                 raw_dashboard = getattr(result, 'dashboard', None)
                 dashboard = raw_dashboard if isinstance(raw_dashboard, dict) else {}
 
-                # 股票名称（优先使用 dashboard 或 result 中的名称，转义 *ST 等特殊字符）
+                # 股票名稱（優先使用 dashboard 或 result 中的名稱，轉義 *ST 等特殊字符）
                 stock_name = self._get_display_name(result, report_language)
 
                 report_lines.extend([
                     f"## {signal_emoji} {stock_name} ({result.code})",
                     "",
                 ])
-                # ========== 舆情与基本面概览（放在最前面）==========
+                # ========== 輿情與基本面概覽（放在最前面）==========
                 intel = dashboard.get('intelligence') if isinstance(dashboard, dict) else None
                 intel = intel if isinstance(intel, dict) else {}
                 if intel:
@@ -1720,13 +1879,13 @@ class NotificationService(
                         f"### 📰 {labels['info_heading']}",
                         "",
                     ])
-                    # 舆情情绪总结
+                    # 輿情情緒總結
                     if intel.get('sentiment_summary'):
                         report_lines.append(f"**💭 {labels['sentiment_summary_label']}**: {intel['sentiment_summary']}")
-                    # 业绩预期
+                    # 業績預期
                     if intel.get('earnings_outlook'):
                         report_lines.append(f"**📊 {labels['earnings_outlook_label']}**: {intel['earnings_outlook']}")
-                    # 风险警报（醒目显示）
+                    # 風險警報（醒目顯示）
                     risk_alerts = intel.get('risk_alerts')
                     if isinstance(risk_alerts, list) and risk_alerts:
                         report_lines.append("")
@@ -1746,7 +1905,7 @@ class NotificationService(
                         report_lines.append(f"**📢 {labels['latest_news_label']}**: {intel['latest_news']}")
                     report_lines.append("")
 
-                # ========== 核心结论 ==========
+                # ========== 核心結論 ==========
                 core = dashboard.get('core_conclusion') if isinstance(dashboard, dict) else None
                 core = core if isinstance(core, dict) else {}
                 one_sentence = core.get('one_sentence', result.analysis_summary)
@@ -1764,7 +1923,7 @@ class NotificationService(
                     f"⏰ **{labels['time_sensitivity_label']}**: {time_sense}",
                     "",
                 ])
-                # 持仓分类建议
+                # 持股分類建議
                 if pos_advice:
                     report_lines.extend([
                         f"| {labels['position_status_label']} | {labels['action_advice_label']} |",
@@ -1776,7 +1935,7 @@ class NotificationService(
 
                 self._append_market_snapshot(report_lines, result)
 
-                # ========== 数据透视 ==========
+                # ========== 資料透視 ==========
                 data_persp = dashboard.get('data_perspective') if isinstance(dashboard, dict) else None
                 data_persp = data_persp if isinstance(data_persp, dict) else {}
                 if data_persp:
@@ -1793,7 +1952,7 @@ class NotificationService(
                         f"### 📊 {labels['data_perspective_heading']}",
                         "",
                     ])
-                    # 趋势状态
+                    # 趨勢狀態
                     if trend_data:
                         is_bullish = (
                             f"✅ {labels['yes_label']}"
@@ -1806,7 +1965,7 @@ class NotificationService(
                             f"{labels['trend_strength_label']}: {trend_data.get('trend_score', 'N/A')}/100",
                             "",
                         ])
-                    # 价格位置
+                    # 價格位置
                     if price_data:
                         bias_status = price_data.get('bias_status', 'N/A')
                         report_lines.extend([
@@ -1829,7 +1988,7 @@ class NotificationService(
                             f"💡 *{vol_data.get('volume_meaning', '')}*",
                             "",
                         ])
-                    # 筹码结构
+                    # 籌碼結構
                     if chip_data:
                         if is_chip_structure_unavailable(chip_data):
                             report_lines.extend([
@@ -1853,7 +2012,7 @@ class NotificationService(
 
                 self._append_phase_decision_block(report_lines, dashboard, labels)
 
-                # ========== 作战计划 ==========
+                # ========== 作戰計劃 ==========
                 battle = dashboard.get('battle_plan') if isinstance(dashboard, dict) else None
                 battle = battle if isinstance(battle, dict) else {}
                 if battle:
@@ -1861,7 +2020,7 @@ class NotificationService(
                         f"### 🎯 {labels['battle_plan_heading']}",
                         "",
                     ])
-                    # 狙击点位
+                    # 狙擊點位
                     sniper = battle.get('sniper_points')
                     sniper = sniper if isinstance(sniper, dict) else {}
                     if sniper:
@@ -1876,7 +2035,7 @@ class NotificationService(
                             f"| {labels['take_profit_label']} | {self._clean_sniper_value(sniper.get('take_profit', 'N/A'))} |",
                             "",
                         ])
-                    # 仓位策略
+                    # 部位策略
                     position = battle.get('position_strategy')
                     position = position if isinstance(position, dict) else {}
                     if position:
@@ -1886,12 +2045,12 @@ class NotificationService(
                             f"- {labels['risk_control_label']}: {position.get('risk_control', 'N/A')}",
                             "",
                         ])
-                    # 检查清单（风险 / 缺失 / 通过 分组，风险置顶）
+                    # 檢查清單（風險 / 缺失 / 透過 分組，風險置頂）
                     checklist = battle.get('action_checklist') if battle else None
                     if isinstance(checklist, list) and checklist:
                         report_lines.extend(build_checklist_markdown_lines(checklist, labels))
 
-                # ========== 信号归因分析 ==========
+                # ========== 信號歸因分析 ==========
                 signal_attr = dashboard.get('signal_attribution', {}) if dashboard else {}
                 if signal_attribution_has_content(signal_attr):
                     report_lines.extend([
@@ -1907,23 +2066,23 @@ class NotificationService(
                             "",
                         ])
 
-                    # 最强信号
+                    # 最強信號
                     if signal_attr.get('strongest_bullish_signal'):
                         report_lines.append(f"**🐂 {labels['strongest_bullish_signal_label']}**: {signal_attr['strongest_bullish_signal']}")
                     if signal_attr.get('strongest_bearish_signal'):
                         report_lines.append(f"**🐻 {labels['strongest_bearish_signal_label']}**: {signal_attr['strongest_bearish_signal']}")
                     report_lines.append("")
 
-                # ========== 多策略综合 ==========
+                # ========== 多策略綜合 ==========
                 strategy_synthesis = normalize_strategy_synthesis_payload(
                     dashboard.get('strategy_synthesis') if dashboard else None
                 )
                 _append_strategy_synthesis_block(report_lines, strategy_synthesis, labels, report_language)
 
-                # 财务摘要 / 股东回报 / 关联板块（数据缺失时自动隐藏对应小节）
+                # 財務摘要 / 股東回報 / 關聯板塊（資料缺失時自動隱藏對應小節）
                 self._append_fundamental_blocks(report_lines, result)
 
-                # 如果没有 dashboard，显示传统格式
+                # 如果沒有 dashboard，顯示傳統格式
                 if not dashboard:
                     # 操作理由
                     if result.buy_reason:
@@ -1931,13 +2090,13 @@ class NotificationService(
                             f"**💡 {reason_label}**: {result.buy_reason}",
                             "",
                         ])
-                    # 风险提示
+                    # 風險提示
                     if result.risk_warning:
                         report_lines.extend([
                             f"**⚠️ {risk_warning_label}**: {result.risk_warning}",
                             "",
                         ])
-                    # 技术面分析
+                    # 技術面分析
                     if result.ma_analysis or result.volume_analysis:
                         report_lines.extend([
                             f"### 📊 {technical_heading}",
@@ -1966,10 +2125,10 @@ class NotificationService(
                     "",
                 ])
 
-        # 底部（去除免责声明）
+        # 底部（去除免責聲明）
         report_lines.extend([
             "",
-            f"*{labels['generated_at_label']}：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*",
+            f"*{labels['generated_at_label']}：{_taipei_now().strftime('%Y-%m-%d %H:%M:%S')}*",
         ])
         models = self._collect_models_used(results)
         if models:
@@ -1979,15 +2138,15 @@ class NotificationService(
 
     def generate_wechat_dashboard(self, results: List[AnalysisResult]) -> str:
         """
-        生成企业微信决策仪表盘精简版（控制在4000字符内）
+        生成企業微信決策儀表盤精簡版（控制在4000字符內）
 
-        只保留核心结论和狙击点位
+        只保留核心結論和狙擊點位
 
         Args:
-            results: 分析结果列表
+            results: 分析結果列表
 
         Returns:
-            精简版决策仪表盘
+            精簡版決策儀表盤
         """
         config = get_config()
         report_language = self._get_report_language(results)
@@ -1997,16 +2156,16 @@ class NotificationService(
             out = render(
                 platform='wechat',
                 results=results,
-                report_date=datetime.now().strftime('%Y-%m-%d'),
+                report_date=_taipei_now().strftime('%Y-%m-%d'),
                 summary_only=self._report_summary_only,
                 extra_context={"report_language": report_language},
             )
             if out:
                 return out
 
-        report_date = datetime.now().strftime('%Y-%m-%d')
+        report_date = _taipei_now().strftime('%Y-%m-%d')
 
-        # 按评分排序
+        # 按評分排序
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
 
         buy_count, sell_count, hold_count = self._count_display_decisions(results, report_language)
@@ -2019,7 +2178,7 @@ class NotificationService(
         ]
         self._append_market_status_line(lines, results, report_language)
 
-        # Issue #262: summary_only 时仅输出摘要列表
+        # Issue #262: summary_only 時僅輸出摘要列表
         if self._report_summary_only:
             lines.append(f"**📊 {labels['summary_heading']}**")
             lines.append("")
@@ -2043,28 +2202,28 @@ class NotificationService(
                 battle = self._as_dict(dashboard.get('battle_plan'))
                 intel = self._as_dict(dashboard.get('intelligence'))
 
-                # 股票名称
+                # 股票名稱
                 stock_name = self._get_display_name(result, report_language)
 
-                # 标题行：信号等级 + 股票名称
+                # 標題行：信號等級 + 股票名稱
                 lines.append(f"### {signal_emoji} **{signal_text}** | {stock_name}({result.code})")
                 lines.append("")
 
-                # 核心决策（一句话）
+                # 核心決策（一句話）
                 raw_one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
                 one_sentence = str(raw_one_sentence) if raw_one_sentence else ""
                 if one_sentence:
                     lines.append(f"📌 **{one_sentence[:80]}**")
                     lines.append("")
-                # 重要信息区（舆情+基本面）
+                # 重要資訊區（輿情+基本面）
                 info_lines = []
 
-                # 新闻零命中时必须披露，否则企业微信这一路会静默省略
+                # 新聞零命中時必須披露，否則企業微信這一路會靜默省略
                 news_disclosure = self._empty_news_disclosure(result, report_language)
                 if news_disclosure:
                     info_lines.append(news_disclosure)
 
-                # 业绩预期
+                # 業績預期
                 if intel.get('earnings_outlook'):
                     outlook = str(intel['earnings_outlook'])[:60]
                     info_lines.append(f"📊 {labels['earnings_outlook_label']}: {outlook}")
@@ -2075,11 +2234,11 @@ class NotificationService(
                     lines.extend(info_lines)
                     lines.append("")
 
-                # 风险警报（最重要，醒目显示）
+                # 風險警報（最重要，醒目顯示）
                 risks = self._as_list(intel.get('risk_alerts'))
                 if risks:
                     lines.append(f"🚨 **{labels['risk_alerts_label']}**:")
-                    for risk in risks[:2]:  # 最多显示2条
+                    for risk in risks[:2]:  # 最多顯示2條
                         risk_str = str(risk)
                         risk_text = risk_str[:50] + "..." if len(risk_str) > 50 else risk_str
                         lines.append(f"   • {risk_text}")
@@ -2089,13 +2248,13 @@ class NotificationService(
                 catalysts = self._as_list(intel.get('positive_catalysts'))
                 if catalysts:
                     lines.append(f"✨ **{labels['positive_catalysts_label']}**:")
-                    for cat in catalysts[:2]:  # 最多显示2条
+                    for cat in catalysts[:2]:  # 最多顯示2條
                         cat_str = str(cat)
                         cat_text = cat_str[:50] + "..." if len(cat_str) > 50 else cat_str
                         lines.append(f"   • {cat_text}")
                     lines.append("")
 
-                # 狙击点位
+                # 狙擊點位
                 sniper = self._as_dict(battle.get('sniper_points'))
                 if sniper:
                     ideal_buy, stop_loss, take_profit = (
@@ -2117,7 +2276,7 @@ class NotificationService(
                         lines.append(" | ".join(points))
                         lines.append("")
 
-                # 持仓建议
+                # 持股建議
                 pos_advice = self._as_dict(core.get('position_advice'))
                 if pos_advice:
                     no_pos = str(pos_advice.get('no_position', ''))
@@ -2128,7 +2287,7 @@ class NotificationService(
                         lines.append(f"💼 {labels['has_position_label']}: {has_pos[:50]}")
                     lines.append("")
 
-                # 多策略综合
+                # 多策略綜合
                 strategy_synthesis = normalize_strategy_synthesis_payload(
                     dashboard.get('strategy_synthesis') if dashboard else None
                 )
@@ -2154,10 +2313,10 @@ class NotificationService(
                         lines.append(summary[:80])
                     lines.append("")
 
-                # 检查清单简化版
+                # 檢查清單簡化版
                 checklist = self._as_list(battle.get('action_checklist'))
                 if checklist:
-                    # 只显示风险 / 缺失项（已去除"检查项N："编号，风险置顶）
+                    # 只顯示風險 / 缺失項（已去除"檢查項N："編號，風險置頂）
                     failed_checks = flagged_checklist_items(checklist)
                     if failed_checks:
                         lines.append(f"**{labels['failed_checks_heading']}**:")
@@ -2169,7 +2328,7 @@ class NotificationService(
                 lines.append("")
 
         # 底部
-        lines.append(f"*{labels['report_time_label']}: {datetime.now().strftime('%H:%M')}*")
+        lines.append(f"*{labels['report_time_label']}: {_taipei_now().strftime('%H:%M')}*")
         models = self._collect_models_used(results)
         if models:
             lines.append(f"*{labels['analysis_model_label']}: {', '.join(models)}*")
@@ -2180,19 +2339,19 @@ class NotificationService(
 
     def generate_wechat_summary(self, results: List[AnalysisResult]) -> str:
         """
-        生成企业微信精简版日报（控制在4000字符内）
+        生成企業微信精簡版日報（控制在4000字符內）
 
         Args:
-            results: 分析结果列表
+            results: 分析結果列表
 
         Returns:
-            精简版 Markdown 内容
+            精簡版 Markdown 內容
         """
-        report_date = datetime.now().strftime('%Y-%m-%d')
+        report_date = _taipei_now().strftime('%Y-%m-%d')
         report_language = self._get_report_language(results)
         labels = get_report_labels(report_language)
 
-        # 按评分排序
+        # 按評分排序
         sorted_results = sorted(results, key=lambda x: x.sentiment_score, reverse=True)
 
         buy_count, sell_count, hold_count = self._count_display_decisions(results, report_language)
@@ -2207,11 +2366,11 @@ class NotificationService(
         ]
         self._append_market_status_line(lines, results, report_language)
 
-        # 每只股票精简信息（控制长度）
+        # 每隻股票精簡資訊（控制長度）
         for result in sorted_results:
             signal_text, emoji, _ = self._get_signal_level(result)
 
-            # 核心信息行
+            # 核心資訊行
             lines.append(f"### {emoji} {self._get_display_name(result, report_language)}({result.code})")
             lines.append(
                 f"**{signal_text}** | "
@@ -2222,19 +2381,19 @@ class NotificationService(
             if news_disclosure:
                 lines.append(news_disclosure)
 
-            # 操作理由（截断）
+            # 操作理由（截斷）
             if hasattr(result, 'buy_reason') and result.buy_reason:
                 buy_reason_str = str(result.buy_reason)
                 reason = buy_reason_str[:80] + "..." if len(buy_reason_str) > 80 else buy_reason_str
                 lines.append(f"💡 {reason}")
 
-            # 核心看点
+            # 核心看點
             if hasattr(result, 'key_points') and result.key_points:
                 key_points_str = str(result.key_points)
                 points = key_points_str[:60] + "..." if len(key_points_str) > 60 else key_points_str
                 lines.append(f"🎯 {points}")
 
-            # 风险提示（截断）
+            # 風險提示（截斷）
             if hasattr(result, 'risk_warning') and result.risk_warning:
                 risk_warning_str = str(result.risk_warning)
                 risk = risk_warning_str[:50] + "..." if len(risk_warning_str) > 50 else risk_warning_str
@@ -2272,7 +2431,7 @@ class NotificationService(
             Brief markdown content.
         """
         if report_date is None:
-            report_date = datetime.now().strftime('%Y-%m-%d')
+            report_date = _taipei_now().strftime('%Y-%m-%d')
         report_language = self._get_report_language(results)
         labels = get_report_labels(report_language)
         config = get_config()
@@ -2315,7 +2474,7 @@ class NotificationService(
             if self._append_data_sources_line(lines, r, labels):
                 lines.append("")
         lines.append("")
-        lines.append(f"*{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*")
+        lines.append(f"*{_taipei_now().strftime('%Y-%m-%d %H:%M:%S')}*")
         models = self._collect_models_used(results)
         if models:
             lines.append(f"*{labels['analysis_model_label']}: {', '.join(models)}*")
@@ -2323,17 +2482,17 @@ class NotificationService(
 
     def generate_single_stock_report(self, result: AnalysisResult) -> str:
         """
-        生成单只股票的分析报告（用于单股推送模式 #55）
+        生成單隻股票的分析報告（用於單股推送模式 #55）
 
-        格式精简但信息完整，适合每分析完一只股票立即推送
+        格式精簡但資訊完整，適合每分析完一隻股票立即推送
 
         Args:
-            result: 单只股票的分析结果
+            result: 單隻股票的分析結果
 
         Returns:
-            Markdown 格式的单股报告
+            Markdown 格式的單股報告
         """
-        report_date = datetime.now().strftime('%Y-%m-%d %H:%M')
+        report_date = _taipei_now().strftime('%Y-%m-%d %H:%M')
         report_language = self._get_report_language(result)
         labels = get_report_labels(report_language)
         signal_text, signal_emoji, _ = self._get_signal_level(result)
@@ -2342,7 +2501,7 @@ class NotificationService(
         battle = self._as_dict(dashboard.get('battle_plan'))
         intel = self._as_dict(dashboard.get('intelligence'))
 
-        # 股票名称（转义 *ST 等特殊字符）
+        # 股票名稱（轉義 *ST 等特殊字符）
         stock_name = self._get_display_name(result, report_language)
 
         lines = [
@@ -2358,7 +2517,7 @@ class NotificationService(
 
         self._append_market_snapshot(lines, result)
 
-        # 核心决策（一句话）
+        # 核心決策（一句話）
         raw_one_sentence = core.get('one_sentence', result.analysis_summary) if core else result.analysis_summary
         one_sentence = str(raw_one_sentence) if raw_one_sentence else ""
         if one_sentence:
@@ -2369,7 +2528,7 @@ class NotificationService(
                 "",
             ])
 
-        # 重要信息（舆情+基本面）
+        # 重要資訊（輿情+基本面）
         info_added = False
         news_disclosure = self._empty_news_disclosure(result, report_language)
         if news_disclosure:
@@ -2392,7 +2551,7 @@ class NotificationService(
                     info_added = True
                 lines.append(f"💭 **{labels['sentiment_summary_label']}**: {str(intel['sentiment_summary'])[:80]}")
 
-            # 风险警报
+            # 風險警報
             risks = self._as_list(intel.get('risk_alerts'))
             if risks:
                 if not info_added:
@@ -2415,7 +2574,7 @@ class NotificationService(
         if info_added:
             lines.append("")
 
-        # 狙击点位
+        # 狙擊點位
         sniper = self._as_dict(battle.get('sniper_points'))
         if sniper:
             lines.extend([
@@ -2430,33 +2589,33 @@ class NotificationService(
             lines.append(f"| {ideal_buy} | {stop_loss} | {take_profit} |")
             lines.append("")
 
-        # ========== 信号归因分析 ==========
+        # ========== 信號歸因分析 ==========
         signal_attr = self._as_dict(dashboard.get('signal_attribution'))
         if signal_attribution_has_content(signal_attr):
             lines.extend([
-                f"### 🧭 {labels.get('signal_attribution_heading', '信号归因分析')}",
+                f"### 🧭 {labels.get('signal_attribution_heading', '信號歸因分析')}",
                 "",
             ])
-            # 归因权重（单行紧凑展示）
+            # 歸因權重（單行緊湊展示）
             weights_line = format_attribution_weights_line(
                 signal_attribution_weight_items(signal_attr), labels
             )
             if weights_line:
                 lines.extend([
-                    f"**{labels.get('attribution_weights_label', '归因权重')}**: {weights_line}",
+                    f"**{labels.get('attribution_weights_label', '歸因權重')}**: {weights_line}",
                     "",
                 ])
 
-            # 最强信号
+            # 最強信號
             bullish = signal_attr.get('strongest_bullish_signal')
             bearish = signal_attr.get('strongest_bearish_signal')
             if bullish:
-                lines.append(f"**🐂 {labels.get('strongest_bullish_signal_label', '最强看多信号')}**: {bullish}")
+                lines.append(f"**🐂 {labels.get('strongest_bullish_signal_label', '最強看多信號')}**: {bullish}")
             if bearish:
-                lines.append(f"**🐻 {labels.get('strongest_bearish_signal_label', '最强看空信号')}**: {bearish}")
+                lines.append(f"**🐻 {labels.get('strongest_bearish_signal_label', '最強看空信號')}**: {bearish}")
             lines.append("")
 
-        # 持仓建议
+        # 持股建議
         pos_advice = self._as_dict(core.get('position_advice'))
         if pos_advice:
             lines.extend([
@@ -2467,7 +2626,7 @@ class NotificationService(
                 "",
             ])
 
-        # 财务摘要 / 股东回报 / 关联板块（数据缺失时自动隐藏对应小节）
+        # 財務摘要 / 股東回報 / 關聯板塊（資料缺失時自動隱藏對應小節）
         self._append_fundamental_blocks(lines, result)
 
         lines.append("---")
@@ -2481,16 +2640,16 @@ class NotificationService(
 
     # Display name mapping for realtime data sources
     _SOURCE_DISPLAY_NAMES = {
-        "tencent": {"zh": "腾讯财经", "en": "Tencent Finance"},
-        "akshare_em": {"zh": "东方财富", "en": "Eastmoney"},
-        "akshare_sina": {"zh": "新浪财经", "en": "Sina Finance"},
-        "akshare_qq": {"zh": "腾讯财经", "en": "Tencent Finance"},
-        "efinance": {"zh": "东方财富(efinance)", "en": "Eastmoney (efinance)"},
+        "tencent": {"zh": "騰訊財經", "en": "Tencent Finance"},
+        "akshare_em": {"zh": "東方財富", "en": "Eastmoney"},
+        "akshare_sina": {"zh": "新浪財經", "en": "Sina Finance"},
+        "akshare_qq": {"zh": "騰訊財經", "en": "Tencent Finance"},
+        "efinance": {"zh": "東方財富(efinance)", "en": "Eastmoney (efinance)"},
         "tushare": {"zh": "Tushare Pro", "en": "Tushare Pro"},
-        "sina": {"zh": "新浪财经", "en": "Sina Finance"},
+        "sina": {"zh": "新浪財經", "en": "Sina Finance"},
         "stooq": {"zh": "Stooq", "en": "Stooq"},
-        "longbridge": {"zh": "长桥", "en": "Longbridge"},
-        "fallback": {"zh": "降级兜底", "en": "Fallback"},
+        "longbridge": {"zh": "長橋", "en": "Longbridge"},
+        "fallback": {"zh": "降級兜底", "en": "Fallback"},
     }
 
     def _get_source_display_name(self, source: Any, language: Optional[str]) -> str:
@@ -2534,20 +2693,20 @@ class NotificationService(
 
     _CURRENCY_SUFFIX = {
         "AUD": "澳元",
-        "NZD": "新西兰元",
+        "NZD": "新西蘭元",
         "USD": "美元",
         "HKD": "港元",
         "JPY": "日元",
-        "KRW": "韩元",
+        "KRW": "韓元",
         "CNY": "元",
         "RMB": "元",
         "CNH": "元",
-        "TWD": "新台币",  # 台股 (TWSE/TPEx) 以新台币计价，避免与 A 股「元」(人民币) 混淆
+        "TWD": "新臺幣",  # 台股 (TWSE/TPEx) 以新臺幣計價，避免與 A 股「元」(人民幣) 混淆
     }
 
     @classmethod
     def _format_amount_cn(cls, value: Any, currency: Optional[str] = None) -> str:
-        """Format absolute amounts in 亿/万 + currency suffix; returns N/A on non-numeric.
+        """Format absolute amounts in 億/萬 + currency suffix; returns N/A on non-numeric.
 
         ``currency`` accepts ``USD``/``HKD``/``CNY``; unknown values fall back to 元.
         """
@@ -2560,11 +2719,11 @@ class NotificationService(
         sign = "-" if amount < 0 else ""
         abs_amount = abs(amount)
         suffix = cls._CURRENCY_SUFFIX.get((currency or "").upper(), "元")
-        # Compare the rounded figure too, so 99_999_999 reads 1.00 亿 rather than 10000.00 万.
+        # Compare the rounded figure too, so 99_999_999 reads 1.00 億 rather than 10000.00 萬.
         if abs_amount >= 1e8 or round(abs_amount / 1e4, 2) >= 1e4:
-            return f"{sign}{abs_amount / 1e8:.2f} 亿{suffix}"
+            return f"{sign}{abs_amount / 1e8:.2f} 億{suffix}"
         if abs_amount >= 1e4 or round(abs_amount) >= 1e4:
-            return f"{sign}{abs_amount / 1e4:.2f} 万{suffix}"
+            return f"{sign}{abs_amount / 1e4:.2f} 萬{suffix}"
         return f"{sign}{abs_amount:.0f} {suffix}"
 
     @staticmethod
@@ -2657,7 +2816,7 @@ class NotificationService(
         }
 
     def _append_fundamental_blocks(self, lines: List[str], result: AnalysisResult) -> None:
-        """Append 财务摘要 / 股东回报 / 关联板块 markdown blocks.
+        """Append 財務摘要 / 股東回報 / 關聯板塊 markdown blocks.
 
         Each block is only rendered when at least one cell has data; this keeps
         the email compact when the fundamental pipeline returned partial/failed
@@ -2703,7 +2862,7 @@ class NotificationService(
                 f"{labels['roe_label']} | {labels['revenue_yoy_label']} | "
                 f"{labels['net_profit_yoy_label']} | {labels['gross_margin_label']} |"
             ),
-            # 报告期居中，金额/比例右对齐 — 与现有市场快照风格保持一致
+            # 報告期居中，金額/比例右對齊 — 與現有市場快照風格保持一致
             "|:------:|-------:|-------:|-------:|------:|------:|------:|------:|",
             (
                 f"| {cells['report_date']} | {cells['revenue']} | {cells['net_profit']} | "
@@ -2759,11 +2918,11 @@ class NotificationService(
 
     @classmethod
     def _format_net_shares(cls, value: Any) -> str:
-        """Format an institutional net buy/sell in 万股/亿股, signed (+ = net buy).
+        """Format an institutional net buy/sell in 萬股/億股, signed (+ = net buy).
 
-        Thresholds: abs >= 1e8 -> 亿股, >= 1e4 -> 万股, else 股. A value whose rounded
-        figure reaches the next unit also moves up (99_999_999 -> 1.00 亿股, 9_999.6 ->
-        1.00 万股). None/NaN/non-numeric -> N/A.
+        Thresholds: abs >= 1e8 -> 億股, >= 1e4 -> 萬股, else 股. A value whose rounded
+        figure reaches the next unit also moves up (99_999_999 -> 1.00 億股, 9_999.6 ->
+        1.00 萬股). None/NaN/non-numeric -> N/A.
         """
         try:
             amount = float(value)
@@ -2773,11 +2932,11 @@ class NotificationService(
             return "N/A"
         sign = "+" if amount > 0 else ("-" if amount < 0 else "")
         a = abs(amount)
-        # Compare the rounded figure too, so 99_999_999 reads 1.00 亿股 rather than 10000.00 万股.
+        # Compare the rounded figure too, so 99_999_999 reads 1.00 億股 rather than 10000.00 萬股.
         if a >= 1e8 or round(a / 1e4, 2) >= 1e4:
-            return f"{sign}{a / 1e8:.2f} 亿股"
+            return f"{sign}{a / 1e8:.2f} 億股"
         if a >= 1e4 or round(a) >= 1e4:
-            return f"{sign}{a / 1e4:.2f} 万股"
+            return f"{sign}{a / 1e4:.2f} 萬股"
         return f"{sign}{a:.0f} 股"
 
     def _append_institutional_flow(
@@ -2965,7 +3124,7 @@ class NotificationService(
             return self.send_to_wechat(content)
         if channel == NotificationChannel.FEISHU:
             if getattr(self, "_feishu_send_as_file", False) and route_type == "report":
-                date_str = datetime.now().strftime('%Y%m%d')
+                date_str = _taipei_now().strftime('%Y%m%d')
                 filepath = self.save_report_to_file(
                     sanitized_content, filename=f"report_{date_str}.md"
                 )
@@ -3016,7 +3175,9 @@ class NotificationService(
                 return self._send_custom_webhook_image(image_bytes, fallback_content=content)
             return self.send_to_custom(sanitized_content)
         if channel == NotificationChannel.DISCORD:
-            return self.send_to_discord(content)
+            # Discord is the Taiwan-facing channel: normalize any simplified
+            # labels or LLM free text to Taiwan Traditional Chinese here.
+            return self.send_to_discord(_to_taiwan_traditional(content))
         if channel == NotificationChannel.SLACK:
             if use_image:
                 return self._send_slack_image(image_bytes, fallback_content=content)
@@ -3054,14 +3215,14 @@ class NotificationService(
         - When WeChat image exceeds ~2MB: that channel falls back to Markdown text.
 
         Args:
-            content: 消息内容（Markdown 格式）
-            email_stock_codes: 股票代码列表（可选，用于邮件渠道路由到对应分组邮箱，Issue #268）
-            email_send_to_all: 邮件是否发往所有配置邮箱（用于大盘复盘等无股票归属的内容）
-            route_type: 通知路由类型；None 保持旧行为，report/alert/system_error 按配置过滤静态渠道
-            severity: 通知严重级别；未设置时按路由类型推断
-            dedup_key: 可选稳定去重 key；未设置时使用内容 hash
-            cooldown_key: 可选冷却 key；未设置时使用路由/级别默认 key
-            structured_payload: 可选的个股或市场结构化结果，仅用于图片模板精确填充
+            content: 消息內容（Markdown 格式）
+            email_stock_codes: 股票代碼列表（可選，用於郵件渠道路由到對應分組郵箱，Issue #268）
+            email_send_to_all: 郵件是否發往所有配置郵箱（用於大盤複盤等無股票歸屬的內容）
+            route_type: 通知路由類型；None 保持舊行為，report/alert/system_error 按配置過濾靜態渠道
+            severity: 通知嚴重級別；未設置時按路由類型推斷
+            dedup_key: 可選穩定去重 key；未設置時使用內容 hash
+            cooldown_key: 可選冷卻 key；未設置時使用路由/級別默認 key
+            structured_payload: 可選的個股或市場結構化結果，僅用於圖片模板精確填充
 
         Returns:
             Structured dispatch diagnostics.
@@ -3274,10 +3435,10 @@ class NotificationService(
         viewmodel: Optional[Any] = None,
     ) -> bool:
         """
-        统一发送接口 - 向所有已配置的渠道发送。
+        統一發送接口 - 向所有已配置的渠道發送。
 
         Returns:
-            是否至少有一个渠道发送成功
+            是否至少有一個渠道發送成功
         """
         dispatch_kwargs: Dict[str, Any] = {
             "email_stock_codes": email_stock_codes,
@@ -3299,22 +3460,22 @@ class NotificationService(
         filename: Optional[str] = None
     ) -> str:
         """
-        保存日报到本地文件
+        保存日報到本地文件
 
         Args:
-            content: 日报内容
-            filename: 文件名（可选，默认按日期生成）
+            content: 日報內容
+            filename: 文件名（可選，默認按日期生成）
 
         Returns:
-            保存的文件路径
+            保存的文件路徑
         """
         from pathlib import Path
 
         if filename is None:
-            date_str = datetime.now().strftime('%Y%m%d')
+            date_str = _taipei_now().strftime('%Y%m%d')
             filename = f"report_{date_str}.md"
 
-        # 确保 reports 目录存在（使用项目根目录下的 reports）
+        # 確保 reports 目錄存在（使用項目根目錄下的 reports）
         reports_dir = Path(__file__).parent.parent / 'reports'
         reports_dir.mkdir(parents=True, exist_ok=True)
 
@@ -3354,9 +3515,9 @@ class NotificationService(
 
 class NotificationBuilder:
     """
-    通知消息构建器
+    通知消息構建器
 
-    提供便捷的消息构建方法
+    提供便捷的消息構建方法
     """
 
     @staticmethod
@@ -3366,12 +3527,12 @@ class NotificationBuilder:
         alert_type: str = "info"
     ) -> str:
         """
-        构建简单的提醒消息
+        構建簡單的提醒消息
 
         Args:
-            title: 标题
-            content: 内容
-            alert_type: 类型（info, warning, error, success）
+            title: 標題
+            content: 內容
+            alert_type: 類型（info, warning, error, success）
         """
         emoji_map = {
             "info": "ℹ️",
@@ -3386,9 +3547,9 @@ class NotificationBuilder:
     @staticmethod
     def build_stock_summary(results: List[AnalysisResult]) -> str:
         """
-        构建股票摘要（简短版）
+        構建股票摘要（簡短版）
 
-        适用于快速通知
+        適用於快速通知
         """
         report_language = normalize_report_language(
             next((getattr(result, "report_language", None) for result in results if getattr(result, "report_language", None)), None)
@@ -3429,91 +3590,91 @@ class NotificationBuilder:
         return "\n".join(lines)
 
 
-# 便捷函数
+# 便捷函數
 def get_notification_service() -> NotificationService:
-    """获取通知服务实例"""
+    """獲取通知服務實例"""
     return NotificationService()
 
 
 def send_daily_report(results: List[AnalysisResult]) -> bool:
     """
-    发送每日报告的快捷方式
+    發送每日報告的快捷方式
 
-    自动识别渠道并推送
+    自動識別渠道並推送
     """
     service = get_notification_service()
 
-    # 生成报告
+    # 生成報告
     report = service.generate_daily_report(results)
 
     # 保存到本地
     service.save_report_to_file(report)
 
-    # 推送到配置的渠道（自动识别）
+    # 推送到配置的渠道（自動識別）
     return service.send(report)
 
 
 if __name__ == "__main__":
-    # 测试代码
+    # 測試代碼
     logging.basicConfig(level=logging.DEBUG)
     from src.analyzer import AnalysisResult
 
-    # 模拟分析结果
+    # 模擬分析結果
     test_results = [
         AnalysisResult(
             code='600519',
-            name='贵州茅台',
+            name='貴州茅台',
             sentiment_score=75,
             trend_prediction='看多',
-            analysis_summary='技术面强势，消息面利好',
-            operation_advice='买入',
+            analysis_summary='技術面強勢，消息面利好',
+            operation_advice='買進',
             technical_analysis='放量突破 MA20，MACD 金叉',
-            news_summary='公司发布分红公告，业绩超预期',
+            news_summary='公司發佈分紅公告，業績超預期',
         ),
         AnalysisResult(
             code='000001',
-            name='平安银行',
+            name='平安銀行',
             sentiment_score=45,
-            trend_prediction='震荡',
-            analysis_summary='横盘整理，等待方向',
+            trend_prediction='震盪',
+            analysis_summary='橫盤整理，等待方向',
             operation_advice='持有',
-            technical_analysis='均线粘合，成交量萎缩',
-            news_summary='近期无重大消息',
+            technical_analysis='均線粘合，成交量萎縮',
+            news_summary='近期無重大消息',
         ),
         AnalysisResult(
             code='300750',
-            name='宁德时代',
+            name='寧德時代',
             sentiment_score=35,
             trend_prediction='看空',
-            analysis_summary='技术面走弱，注意风险',
-            operation_advice='卖出',
-            technical_analysis='跌破 MA10 支撑，量能不足',
-            news_summary='行业竞争加剧，毛利率承压',
+            analysis_summary='技術面走弱，注意風險',
+            operation_advice='賣出',
+            technical_analysis='跌破 MA10 支撐，量能不足',
+            news_summary='行業競爭加劇，毛利率承壓',
         ),
     ]
 
     service = NotificationService()
 
-    # 显示检测到的渠道
-    print("=== 通知渠道检测 ===")
-    print(f"当前渠道: {service.get_channel_names()}")
+    # 顯示檢測到的渠道
+    print("=== 通知渠道檢測 ===")
+    print(f"當前渠道: {service.get_channel_names()}")
     print(f"渠道列表: {service.get_available_channels()}")
-    print(f"服务可用: {service.is_available()}")
+    print(f"服務可用: {service.is_available()}")
 
-    # 生成日报
-    print("\n=== 生成日报测试 ===")
+    # 生成日報
+    print("\n=== 生成日報測試 ===")
     report = service.generate_daily_report(test_results)
     print(report)
 
     # 保存到文件
-    print("\n=== 保存日报 ===")
+    print("\n=== 保存日報 ===")
     filepath = service.save_report_to_file(report)
     print(f"保存成功: {filepath}")
 
-    # 推送测试
+    # 推送測試
     if service.is_available():
-        print(f"\n=== 推送测试（{service.get_channel_names()}）===")
+        print(f"\n=== 推送測試（{service.get_channel_names()}）===")
         success = service.send(report)
-        print(f"推送结果: {'成功' if success else '失败'}")
+        print(f"推送結果: {'成功' if success else '失敗'}")
     else:
-        print("\n通知渠道未配置，跳过推送测试")
+        print("\n通知渠道未配置，跳過推送測試")
