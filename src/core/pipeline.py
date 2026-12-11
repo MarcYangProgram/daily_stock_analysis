@@ -22,6 +22,7 @@ import uuid
 from collections import defaultdict, deque
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from types import SimpleNamespace
 from typing import List, Dict, Any, Optional, Tuple, Callable
 
@@ -130,6 +131,11 @@ from bot.models import BotMessage
 
 
 logger = logging.getLogger(__name__)
+
+# Local report filenames use the Taipei date (same convention as
+# NotificationService.save_report_to_file); the runner's naive local time
+# is UTC and would name the file with the previous day across midnight.
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 
 _CN_SHARES_PER_LOT = 100
 _CN_DAILY_SHARE_SOURCES = frozenset({"TushareFetcher", "TencentFetcher", "YfinanceFetcher"})
@@ -4843,7 +4849,7 @@ class StockAnalysisPipeline:
                 save_report = getattr(self.notifier, "save_report_to_file", None)
                 if callable(save_report):
                     try:
-                        date_str = datetime.now().strftime('%Y%m%d')
+                        date_str = datetime.now(TAIPEI_TZ).strftime('%Y%m%d')
                         filename = f"report_{date_str}_{stock_code}.md"
                         filepath = save_report(report_content, filename=filename)
                         logger.info(f"[{stock_code}] Single-stock report saved locally: {filepath}")
@@ -4981,7 +4987,7 @@ class StockAnalysisPipeline:
     @staticmethod
     def _default_report_filename() -> str:
         """Build default local report filename (aligned with notifier defaults)."""
-        date_str = datetime.now().strftime('%Y%m%d')
+        date_str = datetime.now(TAIPEI_TZ).strftime('%Y%m%d')
         return f"report_{date_str}.md"
 
     @staticmethod
@@ -5271,7 +5277,7 @@ class StockAnalysisPipeline:
                     if channel == NotificationChannel.FEISHU:
                         def _send_feishu_report() -> bool:
                             if getattr(self.notifier, "_feishu_send_as_file", False):
-                                date_str = datetime.now().strftime('%Y%m%d')
+                                date_str = datetime.now(TAIPEI_TZ).strftime('%Y%m%d')
                                 filepath = self.notifier.save_report_to_file(
                                     strip_hidden_markdown_metadata(report).strip(),
                                     filename=f"dashboard_{date_str}.md",
