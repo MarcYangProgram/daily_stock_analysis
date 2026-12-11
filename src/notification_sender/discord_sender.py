@@ -65,14 +65,28 @@ class DiscordSender:
     def send_to_discord(self, content: str, *, timeout_seconds: Optional[float] = None) -> bool:
         """
         推送消息到 Discord（支持 Webhook 和 Bot API）
-        
+
+        Discord is the Taiwan-facing channel: normalize to Taiwan
+        Traditional Chinese here (reusing _to_taiwan_traditional() from
+        src.notification) so direct callers that bypass
+        NotificationService._send_to_static_channel() (pipeline aggregate
+        dispatch, notification test dispatch) are covered too. The
+        conversion is idempotent, so content already converted upstream
+        is unchanged. The import is deferred because src.notification
+        imports this package (top-level import would be circular).
+
         Args:
             content: Markdown 格式的消息内容
-            
+
         Returns:
             是否发送成功
         """
-        sanitized_content = strip_hidden_markdown_metadata(content).strip()
+        # Lazy import (see docstring): avoids a circular import at module load.
+        from src.notification import _to_taiwan_traditional
+
+        sanitized_content = strip_hidden_markdown_metadata(
+            _to_taiwan_traditional(content)
+        ).strip()
         if not sanitized_content:
             logger.warning("Discord message content is empty, skipping notification")
             return False
