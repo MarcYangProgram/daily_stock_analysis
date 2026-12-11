@@ -167,7 +167,8 @@ import logging
 import sys
 import time
 import uuid
-from datetime import date, datetime, timezone, timedelta
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 from src.webui_frontend import prepare_webui_frontend_assets
 from src.config import get_config, Config
@@ -191,6 +192,10 @@ from src.services.stock_code_utils import (
 
 
 logger = logging.getLogger(__name__)
+
+# Reports are generated on GitHub Actions runners (UTC) but consumed in
+# Taiwan: every displayed/generated timestamp uses Taipei time (UTC+8).
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 _RUNTIME_ENV_FILE_KEYS = set()
 _PUBLIC_BIND_HOSTS = frozenset({"0.0.0.0", "::", "[::]", "*"})
 _LAST_ANALYSIS_FAILURE_REASON: Optional[str] = None
@@ -1068,7 +1073,7 @@ def _save_reused_market_review_report(
     if not any(body.startswith(item) for item in ("# 🎯 大盘复盘", "# 🎯 Market Review")):
         body = f"{title}\n\n{body}"
     try:
-        date_str = datetime.now().strftime('%Y%m%d')
+        date_str = datetime.now(TAIPEI_TZ).strftime('%Y%m%d')
         report_filename = f"market_review_{date_str}.md"
         filepath = notifier.save_report_to_file(body, report_filename)
         logger.info(
@@ -1295,6 +1300,11 @@ def run_full_analysis(
             should_run_market_review
             and getattr(config, 'daily_market_context_enabled', True)
         )
+        # Reference instant for trading-calendar math (frozen for this run).
+        # Kept in UTC on purpose: get_market_now()/get_effective_trading_date()
+        # convert it to each market's timezone, so the instant must stay
+        # timezone-aware and unambiguous. It is NOT a display time: anything
+        # shown to the user must use analysis_reference_time.astimezone(TAIPEI_TZ).
         analysis_reference_time = datetime.now(timezone.utc)
         daily_market_context_target_date = None
         if should_use_daily_market_context:
@@ -1615,9 +1625,8 @@ def run_full_analysis(
             if feishu_doc.is_configured() and (results or market_report):
                 logger.info("Creating Feishu cloud doc...")
 
-                # 1. 准备标题 "01-01 13:01大盘复盘"
-                tz_cn = timezone(timedelta(hours=8))
-                now = datetime.now(tz_cn)
+                # 1. 准备标题 "01-01 13:01大盘复盘"（台北时间显示）
+                now = datetime.now(TAIPEI_TZ)
                 doc_title = f"{now.strftime('%Y-%m-%d %H:%M')} 大盘复盘"
 
                 # 2. 准备内容 (拼接个股分析和大盘复盘)
@@ -2149,7 +2158,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     logger.info("=" * 60)
     logger.info("Daily Stock Analysis System starting")
-    logger.info(f"Run time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    logger.info(f"Run time: {datetime.now(TAIPEI_TZ).strftime('%Y-%m-%d %H:%M:%S')} (Asia/Taipei)")
     logger.info("=" * 60)
 
     # 验证配置
