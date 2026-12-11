@@ -35,17 +35,17 @@ def test_stock_share_image_uses_configured_xiaohongshu_branding():
     )
 
     assert 'class="poster stock"' in html
-    assert "个股决策卡" in html
+    assert "個股決策卡" in html
     assert "贵州茅台" in html
     assert '<span class="code">600519</span>' in html
     assert html.count('class="qr-frame"') == 1
     assert html.count("data:image/jpeg;base64,") == 1
-    assert "项目主页二维码" not in html
-    assert "GitHub 项目" not in html
+    assert "項目主頁二維碼" not in html
+    assert "GitHub 項目" not in html
     assert PROJECT_REPOSITORY in html
-    assert "小红书二维码" in html
+    assert "小紅書二維碼" in html
     assert PROJECT_DISPLAY_NAME in html
-    assert f"<b>小红书</b>{XIAOHONGSHU_HANDLE}" in html
+    assert f"<b>小紅書</b>{XIAOHONGSHU_HANDLE}" in html
     assert "123456" not in html
     assert 'href="https://example.com/xiaohongshu"' in html
     assert "2026-07-31" in html
@@ -77,7 +77,7 @@ def test_runtime_branding_defaults_to_bundled_xiaohongshu_qr():
 
     assert html.count('class="qr-frame"') == 1
     assert html.count("data:image/jpeg;base64,") == 1
-    assert f"<b>小红书</b>{DEFAULT_XIAOHONGSHU_HANDLE}" in html
+    assert f"<b>小紅書</b>{DEFAULT_XIAOHONGSHU_HANDLE}" in html
     assert " ID " not in html
 
 
@@ -99,7 +99,7 @@ def test_runtime_branding_does_not_mix_default_qr_with_custom_identity():
         branding=branding,
     )
 
-    assert "<b>小红书</b>@自定义账号" in html
+    assert "<b>小紅書</b>@自定义账号" in html
     assert "custom-id" not in html
     assert "data:image/jpeg;base64," not in html
     assert DEFAULT_XIAOHONGSHU_HANDLE not in html
@@ -235,15 +235,15 @@ def test_stock_share_image_prefers_structured_json_and_compacts_trade_points():
     assert 'class="signal-score warning"' in html
     assert 'class="signal-trend negative"' in html
     assert "置信度 中" in html
-    assert 'class="metric red"><span>涨跌</span><strong>+2.29%</strong>' in html
-    assert "等待企稳" in html
-    assert "确认买入" in html
-    assert "确认买入</span><strong>55.13" in html
+    assert 'class="metric red"><span>漲跌</span><strong>+2.29%</strong>' in html
+    assert "等待企穩" in html
+    assert "確認買進" in html
+    assert "確認買進</span><strong>55.13" in html
     assert "47.47" in html
     assert "53.24–55.13" in html
     assert "25/100" in html
     assert "-6.02%" in html
-    assert "下一步观察" in html
+    assert "下一步觀察" in html
     assert "非交易日观察" in html
     assert "2026-08-03 09:15集合竞价" in html
     assert "需先收复并站稳" not in html
@@ -358,15 +358,15 @@ def test_market_share_image_prefers_structured_market_metrics():
     assert "2.56万亿" in html
     assert "半导体" in html
     assert "科创50" in html
-    assert "信号拆解" in html
+    assert "訊號拆解" in html
     assert "86/100" in html
-    assert "弱势板块" in html
+    assert "弱勢類股" in html
     assert "货币金融服务" in html
-    assert "重点跟踪" in html
+    assert "重點追蹤" in html
     assert "软件、AI应用" in html
     assert "半导体设备" in html
-    assert "资金观察" in html
-    assert "+2000亿" in html
+    assert "資金觀察" in html
+    assert "+2000億" in html
     assert "20/100" not in html
 
 
@@ -529,7 +529,7 @@ def test_market_share_image_uses_payload_color_scheme_for_sector_rankings():
 
 
 def test_market_share_image_prefers_labelled_sampled_themes_over_industries():
-    note = "东方财富板块异动样本，按涨跌幅排序。"
+    note = "東方財富類股異動樣本，按漲跌幅排序。"
     html = build_share_image_html(
         "## 2026-12-02 A股大盘复盘\n\n### 三、板块主线\n\n"
         f"口径：{note}\n\n"
@@ -672,7 +672,7 @@ def test_market_share_image_uses_market_variant_and_preserves_tables():
     )
 
     assert 'class="poster market"' in html
-    assert "市场复盘" in html
+    assert "市場複盤" in html
     assert "<table>" in html
     assert "上证" in html
     assert "+0.8%" in html
@@ -864,7 +864,7 @@ def test_market_share_image_preserves_report_color_scheme_from_index_markers():
     )
 
     assert '<strong class="red">+0.80%</strong>' in html
-    assert 'class="metric red"><span>上涨</span>' in html
+    assert 'class="metric red"><span>上漲</span>' in html
 
 
 def test_generic_share_image_wraps_long_preformatted_lines_and_urls_in_fallback():
@@ -919,7 +919,7 @@ def test_real_single_stock_shape_uses_h2_title_score_and_sniper_contract():
 
     assert "贵州茅台" in html
     assert '<span class="code">600519</span>' in html
-    assert "个股决策卡" in html
+    assert "個股決策卡" in html
     assert '<strong>72</strong><small>/100</small>' in html
     assert "回调到支撑区可分批关注" in html
     assert "综合评分" not in html
@@ -948,7 +948,7 @@ def test_stock_share_image_reads_notification_service_chinese_market_snapshot_he
         generated_on=date(2026, 7, 31),
     )
 
-    assert "市场快照" in html
+    assert "市場快照" in html
     assert "1425.00" in html
     assert "+1.20%" in html
     assert "1.35" in html
@@ -973,7 +973,7 @@ def test_stock_share_image_reads_close_only_market_snapshot_column():
         generated_on=date(2026, 7, 31),
     )
 
-    assert "市场快照" in html
+    assert "市場快照" in html
     assert "1420.00" in html
     assert "+0.90%" in html
     assert "1.18" in html
@@ -1105,7 +1105,7 @@ def test_stock_share_image_prefers_realtime_price_over_close_in_combined_snapsho
         generated_on=date(2026, 7, 31),
     )
 
-    assert "市场快照" in html
+    assert "市場快照" in html
     assert "1425.00" in html
     assert "1420.00" not in html
 
@@ -1129,7 +1129,7 @@ def test_stock_share_image_reads_chinese_volume_label_from_data_view():
         generated_on=date(2026, 7, 31),
     )
 
-    assert "技术参考" in html
+    assert "技術參考" in html
     assert ">量能<" in html
     assert "1.35" in html
     assert "0.82%" in html
@@ -1325,9 +1325,9 @@ def test_multi_market_review_keeps_every_region_in_share_image():
     )
 
     assert 'class="poster market"' in html
-    assert "多市场复盘" in html
-    assert "A股市场复盘" in html
-    assert "港股市场复盘" in html
+    assert "多市場複盤" in html
+    assert "A股市場複盤" in html
+    assert "港股市場複盤" in html
     assert "上证指数" in html
     assert "恒生指数" in html
 
@@ -1396,7 +1396,7 @@ def test_multi_market_review_uses_each_structured_market_payload():
     assert "7777" in html
     assert "88/100" in html
     assert "71/100" in html
-    assert html.count("赚钱效应") == 1
+    assert html.count("賺錢效應") == 1
 
 
 @pytest.mark.parametrize("action", ["强烈买入", "Strong Buy"])
@@ -1479,8 +1479,8 @@ def test_multi_market_review_ignores_root_wrapper_title_when_splitting_regions()
     )
 
     assert 'class="poster market"' in html
-    assert html.count("A股市场复盘") == 1
-    assert html.count("港股市场复盘") == 1
+    assert html.count("A股市場複盤") == 1
+    assert html.count("港股市場複盤") == 1
     assert "汇总多个市场的收盘观察" not in html
     assert "上证指数" in html
     assert "恒生指数" in html
@@ -1579,7 +1579,7 @@ def test_hidden_market_region_metadata_preserves_single_region_chinese_market_ti
     )
 
     assert 'class="poster market"' in html
-    assert "美股市场复盘" in html
+    assert "美股市場複盤" in html
     assert "A股市场复盘" not in html
 
 
@@ -1607,7 +1607,7 @@ def test_hidden_market_region_metadata_overrides_body_scope_mentions():
     )
 
     assert 'class="poster market"' in html
-    assert "美股市场复盘" in html
+    assert "美股市場複盤" in html
     assert "A股市场复盘" not in html
 
 
@@ -1846,7 +1846,7 @@ def test_market_share_image_uses_red_up_gain_color_for_breadth_when_all_indices_
     )
 
     assert '<strong class="green">-0.80%</strong>' in html
-    assert 'class="metric red"><span>上涨</span>' in html
+    assert 'class="metric red"><span>上漲</span>' in html
     assert 'class="metric green"><span>下跌</span>' in html
 
 
@@ -1920,7 +1920,7 @@ def test_single_stock_dashboard_prefers_parenthesized_numeric_code_after_st_pref
     )
 
     assert 'class="poster stock"' in html
-    assert "个股决策卡" in html
+    assert "個股決策卡" in html
     assert "ST 海越" in html
     assert '<span class="code">600387</span>' in html
 
@@ -1962,7 +1962,7 @@ def test_single_stock_dashboard_uses_numeric_code_prefix_with_trailing_name():
     )
 
     assert 'class="poster stock"' in html
-    assert "个股决策卡" in html
+    assert "個股決策卡" in html
     assert "贵州茅台" in html
     assert '<span class="code">600519</span>' in html
 
