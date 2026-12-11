@@ -42,7 +42,7 @@ Web 展示必须把这些 wire value 映射为当前 UI 语言的用户可读标
 
 | score | signal key | `action` | legacy `decision_type` | 语义 |
 | --- | --- | --- | --- | --- |
-| 80-100 | `strong_buy` | `buy` | `buy` | 强烈买入，高胜率机会，可执行买入/加仓计划 |
+| 80-100 | `strong_buy` | `buy` | `buy` | 強烈買進，高勝率機會，可執行買進／加碼計畫 |
 | 60-79 | `buy` | `buy` | `buy` | 偏积极机会，允许少量待确认项 |
 | 40-59 | `watch` | `watch` | `hold` | 信号分歧或确认不足，等待触发条件 |
 | 20-39 | `reduce` | `reduce` | `sell` | 风险明显抬升，优先降低暴露 |
