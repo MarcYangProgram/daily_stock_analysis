@@ -207,11 +207,11 @@ class TestAnalyzerGenerateText:
         assert zh_by_name["stock_code"]["text"] == "600519"
         assert zh_by_name["stock_name"]["text"] == "贵州茅台"
         assert zh_by_name["analysis_date"]["text"] == "2026-06-19"
-        assert zh_by_name["market_phase"]["text"] == "## 市场阶段上下文"
-        assert zh_by_name["daily_market_context"]["text"] == "## 大盘环境摘要"
+        assert zh_by_name["market_phase"]["text"] == "## 市場階段上下文"
+        assert zh_by_name["daily_market_context"]["text"] == "## 大盤環境摘要"
         assert zh_by_name["analysis_context_pack"]["text"] == "pack summary"
-        assert zh_by_name["quote"]["text"] == "## 📈 技术面数据"
-        assert zh_by_name["news_context"]["text"] == "## 📰 舆情情报"
+        assert zh_by_name["quote"]["text"] == "## 📈 技術面資料"
+        assert zh_by_name["news_context"]["text"] == "## 📰 輿情情報"
         assert {marker["message_role"] for marker in zh_markers} == {"user"}
 
         en_markers = _legacy_audit_marker_specs(
@@ -2808,7 +2808,7 @@ class TestAnalyzerGenerateText:
 
         assert result.analysis_summary == "补全后结果"
         assert [progress for progress, _ in progress_updates] == [68, 93, 94, 95]
-        assert "补全重试" in progress_updates[2][1]
+        assert "補全重試" in progress_updates[2][1]
         assert "解析 JSON" in progress_updates[3][1]
 
     def test_analyze_persists_provider_usage_from_private_stream_hidden_usage_best_effort(self):
@@ -4055,9 +4055,9 @@ class TestMarketAnalyzerBypassFix:
 
         result = ma.generate_market_review(overview, [])
 
-        assert "## 2026-03-05 大盘复盘" in result
-        assert "### 一、盘面总览" in result
-        assert "今日美股市场整体呈现**小幅下跌**态势" in result
+        assert "## 2026-03-05 大盤復盤" in result
+        assert "### 一、盤面總覽" in result
+        assert "今日美股市場整體呈現**小幅下跌**態勢" in result
         assert "### 6. Strategy Framework" not in result
         assert "### 六、策略框架" in result
         assert "### 1. Market Summary" not in result
@@ -4066,8 +4066,8 @@ class TestMarketAnalyzerBypassFix:
     @pytest.mark.parametrize(
         ("region", "profile_name", "index_code", "index_name", "english_title", "zh_label"),
         [
-            ("jp", "JP_PROFILE", "N225", "Nikkei 225", "Japan Market Recap", "今日日股市场整体呈现"),
-            ("kr", "KR_PROFILE", "KS11", "KOSPI", "Korea Market Recap", "今日韩股市场整体呈现"),
+            ("jp", "JP_PROFILE", "N225", "Nikkei 225", "Japan Market Recap", "今日日股市場整體呈現"),
+            ("kr", "KR_PROFILE", "KS11", "KOSPI", "Korea Market Recap", "今日韓股市場整體呈現"),
         ],
     )
     def test_generate_template_review_uses_jp_kr_labels_for_no_llm_fallback(
@@ -4200,27 +4200,27 @@ Sector text.
 
         result = ma._inject_data_into_review(review, overview, news)
 
-        assert "盘面信号" in result
-        assert "66/100（偏暖，可进攻）" in result
-        assert "绿灯（可进攻）" not in result
-        assert "大盘红绿灯" not in result
-        assert "green（可进攻）" not in result
-        assert "信号依据" in result
-        signal_line = next(line for line in result.splitlines() if "**盘面信号**" in line)
-        drivers_line = next(line for line in result.splitlines() if "**信号依据**" in line)
+        assert "盤面信號" in result
+        assert "66/100（偏暖，可進攻）" in result
+        assert "綠燈（可進攻）" not in result
+        assert "大盤紅綠燈" not in result
+        assert "green（可進攻）" not in result
+        assert "信號依據" in result
+        signal_line = next(line for line in result.splitlines() if "**盤面信號**" in line)
+        drivers_line = next(line for line in result.splitlines() if "**信號依據**" in line)
         assert signal_line.startswith("- ")
         assert "66/100" in signal_line
         assert "█" not in result
         assert "░" not in result
-        assert "盘面温度" not in drivers_line
-        assert "操作建议" in result
-        assert "盘面温度" not in result
-        assert "| 上涨/下跌/平盘 | 3200 / 1800 / 100 |" in result
-        assert "| 指数 | 最新 | 涨跌幅 | 开盘 | 最高 | 最低 | 振幅 | 成交额(亿) |" in result
+        assert "盤面溫度" not in drivers_line
+        assert "操作建議" in result
+        assert "盤面溫度" not in result
+        assert "| 上漲/下跌/平盤 | 3200 / 1800 / 100 |" in result
+        assert "| 指數 | 最新 | 漲跌幅 | 開盤 | 最高 | 最低 | 振幅 | 成交額(億) |" in result
         assert "| 上证指数 | 3300.00 | 🟢 +0.36% | 3288.00 | 3312.00 | 3276.00 | 1.10% | 1450 |" in result
-        assert "#### 行业板块领涨 Top 5" in result
+        assert "#### 行業板塊領漲 Top 5" in result
         assert "| 1 | AI算力 | +3.25% |" in result
-        assert "#### 近三日市场线索" not in result
+        assert "#### 近三日市場線索" not in result
         assert "AI算力板块走强" not in result
         assert "新闻。" in result
         assert "算力产业链延续活跃" not in result
@@ -4243,9 +4243,9 @@ Sector text.
         result = ma._inject_data_into_review(review, overview)
 
         assert "### 三、板块主线" in result
-        assert "#### 行业板块领涨 Top 5" in result
+        assert "#### 行業板塊領漲 Top 5" in result
         assert "| 1 | AI算力 | +3.25% |" in result
-        assert "#### 行业板块领跌 Top 5" in result
+        assert "#### 行業板塊領跌 Top 5" in result
         assert "| 1 | 煤炭 | -1.12% |" in result
 
     @pytest.mark.parametrize(
@@ -4334,9 +4334,9 @@ Index text.
 
         result = ma._generate_template_review(overview, [])
 
-        assert f"- **盘面信号**：{snapshot['score']}/100" in result
-        assert f"- **操作建议**：{snapshot['guidance']}" in result
-        assert "| 上涨/下跌/平盘 |" not in result
+        assert f"- **盤面信號**：{snapshot['score']}/100" in result
+        assert f"- **操作建議**：{snapshot['guidance']}" in result
+        assert "| 上漲/下跌/平盤 |" not in result
 
     def test_generate_template_review_uses_configured_red_up_markers_in_english_fallback(self):
         from src.market_analyzer import MarketIndex, MarketOverview
@@ -4395,7 +4395,7 @@ Index text.
             }
         ])
 
-        assert "#### 近三日市场线索" in result
+        assert "#### 近三日市場線索" in result
         assert "| 序号 |" not in result
         assert "摘要/线索片段" not in result
         assert "关注点" not in result
@@ -4497,7 +4497,7 @@ Index text.
         assert snapshot["dimensions"]["breadth"]["available"] is True
         assert snapshot["dimensions"]["index"]["available"] is True
         assert snapshot["dimensions"]["limit"]["available"] is True
-        assert any("亏钱效应" in reason for reason in snapshot["reasons"])
+        assert any("虧錢效應" in reason for reason in snapshot["reasons"])
 
     def test_market_light_snapshot_uses_english_labels_and_reasons(self):
         from src.market_analyzer import MarketIndex, MarketOverview
@@ -4590,7 +4590,7 @@ Index text.
         assert snapshot["score"] == score
         assert snapshot["status"] == status
         assert snapshot["data_quality"] == "partial"
-        reason_prefix = "主要指数平均涨跌幅 " if language == "zh" else "average major-index change "
+        reason_prefix = "主要指數平均漲跌幅 " if language == "zh" else "average major-index change "
         assert snapshot["reasons"] == [reason_prefix + average]
 
         sections = (
@@ -4678,7 +4678,7 @@ Index text.
 
         assert snapshot["dimensions"]["index"] == {"score": 50, "available": True}
         assert snapshot["data_quality"] == "partial"
-        assert snapshot["reasons"] == ["主要指数平均涨跌幅 +0.00%"]
+        assert snapshot["reasons"] == ["主要指數平均漲跌幅 +0.00%"]
 
     def test_market_light_score_drop_does_not_trigger_on_vix_change_alone(self):
         from src.core.market_profile import US_PROFILE
@@ -4745,7 +4745,7 @@ Index text.
         assert snapshot["score"] == score
         assert snapshot["status"] == ("green" if region == "cn" else "yellow")
         assert snapshot["data_quality"] == ("ok" if region == "cn" else "partial")
-        reason_prefix = "主要指数平均涨跌幅 " if language == "zh" else "average major-index change "
+        reason_prefix = "主要指數平均漲跌幅 " if language == "zh" else "average major-index change "
         assert reason_prefix + "+0.25%" in snapshot["reasons"]
 
     @pytest.mark.parametrize(
@@ -4903,10 +4903,10 @@ Index text.
             market_light_snapshot={"dimensions": {"breadth": {"score": 55, "available": False}}},
         )
 
-        assert "行业领涨: 半导体(+2.35%)" in prompt
-        assert "概念领涨: 机器人概念(+4.20%)" in prompt
-        assert "#### 领涨题材 Top 5" in table_block
-        assert "| 排名 | 题材 | 涨跌幅 |" in table_block
+        assert "行業領漲: 半导体(+2.35%)" in prompt
+        assert "概念領漲: 机器人概念(+4.20%)" in prompt
+        assert "#### 領漲題材 Top 5" in table_block
+        assert "| 排名 | 題材 | 漲跌幅 |" in table_block
         assert "| 1 | 机器人概念 | +4.20% |" in table_block
         assert payload["sectors"]["top"][0]["name"] == "半导体"
         assert payload["concepts"]["top"][0]["name"] == "机器人概念"

@@ -849,7 +849,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         self.assertEqual(item["analysis_summary"], "基本面稳健，短期震荡")
         self.assertEqual(item["operation_advice"], "持有")
         self.assertEqual(item["action"], "buy")
-        self.assertEqual(item["action_label"], "买入")
+        self.assertEqual(item["action_label"], "買進")
         self.assertEqual(item["model_used"], "gemini/gemini-2.5-pro")
         self.assertEqual(item["current_price"], 51.5)
         self.assertEqual(item["change_pct"], -4.61)
@@ -889,7 +889,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         payload = service.get_history_list(stock_code="600519", page=1, limit=10)
 
         self.assertEqual(payload["total"], 1)
-        self.assertEqual(payload["items"][0]["operation_advice"], "观望")
+        self.assertEqual(payload["items"][0]["operation_advice"], "觀望")
         self.assertLessEqual(len(payload["items"][0]["operation_advice"]), 20)
 
         with self.db.get_session() as session:
@@ -899,7 +899,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
             if row is None:
                 self.fail("未找到保存的历史记录")
             self.assertEqual(row.id, saved)
-            self.assertEqual(row.operation_advice, "观望")
+            self.assertEqual(row.operation_advice, "觀望")
 
     def test_market_review_history_can_be_filtered_without_stock_records(self) -> None:
         """Market review records should be queryable as a dedicated history collection."""
@@ -1103,7 +1103,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         self.assertEqual(response.items[0].operation_advice, "持有")
         self.assertEqual(response.items[0].sentiment_score, 78)
         self.assertEqual(response.items[0].action, "buy")
-        self.assertEqual(response.items[0].action_label, "买入")
+        self.assertEqual(response.items[0].action_label, "買進")
 
     def test_stock_bar_item_falls_back_to_raw_result_summary_fields(self) -> None:
         if get_stock_bar is None:
@@ -2077,7 +2077,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
 
             markdown = service._generate_single_stock_markdown(result, record)
 
-            self.assertNotIn("多策略综合", markdown)
+            self.assertNotIn("多策略綜合", markdown)
 
         result = AnalysisResult(
             code="600519",
@@ -2105,8 +2105,8 @@ class AnalysisHistoryTestCase(unittest.TestCase):
 
         markdown = service._generate_single_stock_markdown(result, record)
 
-        self.assertIn("多策略综合", markdown)
-        self.assertIn("另有 3 个策略解析失败", markdown)
+        self.assertIn("多策略綜合", markdown)
+        self.assertIn("另有 3 個策略解析失敗", markdown)
 
     def test_history_markdown_returns_persisted_market_review_report(self) -> None:
         """Market review history should return the saved Markdown without rebuilding a stock report."""
@@ -2185,7 +2185,7 @@ class AnalysisHistoryTestCase(unittest.TestCase):
         markdown = HistoryService(self.db).get_markdown_report(str(record_id))
 
         self.assertIsNotNone(markdown)
-        self.assertIn("**筹码**: 筹码分布未启用或数据源暂不可用，未纳入筹码判断。", markdown)
+        self.assertIn("**籌碼**: 籌碼分布未啟用或資料來源暫時無法使用，未納入籌碼判斷。", markdown)
         self.assertEqual(markdown.count("数据缺失，无法判断"), 0)
 
     def test_history_detail_returns_persisted_market_review_report(self) -> None:
@@ -2631,8 +2631,8 @@ class AnalysisHistoryTestCase(unittest.TestCase):
 
     def test_empty_news_state_round_trips_through_history_markdown(self) -> None:
         """持久化、重建和历史 Markdown 必须保留三态披露。"""
-        no_channel = "⚠️ 未配置搜索渠道，本次分析未纳入新闻面证据。"
-        zero_hit = "⚠️ 本次未获取到可用的新闻面数据，以下结论未纳入新闻维度证据。"
+        no_channel = "⚠️ 未設定搜尋管道，本次分析未納入新聞面證據。"
+        zero_hit = "⚠️ 本次未取得可用的新聞面數據，以下結論未納入新聞維度證據。"
         service = HistoryService(self.db)
 
         for suffix, count, expected in (
@@ -2684,8 +2684,8 @@ class AnalysisHistoryTestCase(unittest.TestCase):
 
     def test_legacy_history_without_news_count_stays_silent(self) -> None:
         """旧记录缺少计数字段时状态未知，不能倒推为未配置渠道。"""
-        no_channel = "⚠️ 未配置搜索渠道，本次分析未纳入新闻面证据。"
-        zero_hit = "⚠️ 本次未获取到可用的新闻面数据，以下结论未纳入新闻维度证据。"
+        no_channel = "⚠️ 未設定搜尋管道，本次分析未納入新聞面證據。"
+        zero_hit = "⚠️ 本次未取得可用的新聞面數據，以下結論未納入新聞維度證據。"
         record_id = self.db.save_analysis_history(
             result=self._build_result(),
             query_id="query_legacy_empty_news_unknown",
