@@ -34,13 +34,13 @@ PROJECT_DISPLAY_NAME = "股票智能分析系统"
 DEFAULT_XIAOHONGSHU_QR_PATH = "src/assets/share_image/xiaohongshu_qr.jpg"
 DEFAULT_XIAOHONGSHU_HANDLE = "@霸天土小豆"
 _MARKET_RE = re.compile(
-    r"(?:大盘复盘|市场复盘|market\s+(?:review|recap)|시황\s*리뷰)", re.IGNORECASE
+    r"(?:大盘复盘|大盤複盤|市场复盘|市場複盤|market\s+(?:review|recap)|시황\s*리뷰)", re.IGNORECASE
 )
 _MARKET_SCOPE_RE = re.compile(
     r"(?:A股|港股|美股|日股|韩股|台股|澳股|中国\s*A주|미국|홍콩|일본|한국|대만|호주|\b(?:cn|hk|us|jp|kr|tw|au|asx)\b|a[-\s]?share|hong\s+kong|japan|korea|taiwan|australian?|u\.?s\.?)",
     re.IGNORECASE,
 )
-_DASHBOARD_RE = re.compile(r"(?:决策仪表盘|decision\s+dashboard)", re.IGNORECASE)
+_DASHBOARD_RE = re.compile(r"(?:决策仪表盘|決策儀表板|decision\s+dashboard)", re.IGNORECASE)
 _HEADING_RE = re.compile(r"^(#{1,4})\s+(.+?)\s*$", re.MULTILINE)
 _QUOTE_RE = re.compile(r"^\s*>\s+(.+?)\s*$", re.MULTILINE)
 _DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?\b")
@@ -57,24 +57,24 @@ _CODE_RE = re.compile(
 _NUMERIC_CODE_RE = re.compile(
     rf"(?:{_SUFFIXED_NUMERIC_CODE_PATTERN}|(?:(?i:sh|sz|bj|hk))?\d{{5,6}}(?:\.[A-Z]{{2}})?)"
 )
-_NA_VALUES = {"", "-", "--", "n/a", "na", "none", "null", "暂无", "暂无数据"}
+_NA_VALUES = {"", "-", "--", "n/a", "na", "none", "null", "暂无", "暫無", "暂无数据", "暫無資料"}
 _POSTER_TEXT = {
     "zh": {
-        "brand": "AI 股票分析", "stock_subtitle": "个股决策卡 · 结论、点位与风险一图读懂",
-        "market_subtitle": "指数、宽度、主线与风险的收盘复盘", "multi_title": "多市场复盘",
-        "multi_subtitle": "按市场分段展示指数、主线与风险边界", "dashboard_subtitle": "多股决策摘要",
-        "score": "评分", "confidence": "置信度", "trend": "趋势", "core": "核心结论",
-        "snapshot": "市场快照", "execution": "执行计划", "technical": "技术参考",
-        "next_watch": "下一步观察", "positive_catalysts": "利好催化", "risk_alerts": "风险警报",
-        "catalysts_risks": "催化与风险", "no_position": "未持仓", "holding": "已持仓",
-        "position": "仓位", "entry": "建仓", "risk_control": "风控", "position_advice": "持仓建议",
-        "market_signal": "市场信号", "today_conclusion": "今日结论", "breadth": "市场宽度",
-        "dimensions": "信号拆解", "leaders": "强势板块", "laggards": "弱势板块",
-        "focus_tag": "关注", "avoid_tag": "回避", "focus": "重点跟踪", "funds": "资金观察",
-        "strategy": "明日策略", "risks": "风险提示", "tagline": "让股票研究更简单、更高效",
-        "open_source": "开源项目 · GitHub", "xiaohongshu": "小红书",
-        "disclaimer": "AI 生成，仅供研究交流，不构成投资建议。市场有风险，决策需谨慎。",
-        "source": "数据源",
+        "brand": "AI 股票分析", "stock_subtitle": "個股決策卡 · 結論、價位與風險一圖讀懂",
+        "market_subtitle": "指數、寬度、主線與風險的收盤複盤", "multi_title": "多市場複盤",
+        "multi_subtitle": "按市場分段展示指數、主線與風險邊界", "dashboard_subtitle": "多股決策摘要",
+        "score": "評分", "confidence": "置信度", "trend": "趨勢", "core": "核心結論",
+        "snapshot": "市場快照", "execution": "執行計畫", "technical": "技術參考",
+        "next_watch": "下一步觀察", "positive_catalysts": "利多催化", "risk_alerts": "風險警報",
+        "catalysts_risks": "催化與風險", "no_position": "未持股", "holding": "已持股",
+        "position": "部位", "entry": "進場", "risk_control": "風控", "position_advice": "持股建議",
+        "market_signal": "市場訊號", "today_conclusion": "今日結論", "breadth": "市場寬度",
+        "dimensions": "訊號拆解", "leaders": "強勢類股", "laggards": "弱勢類股",
+        "focus_tag": "關注", "avoid_tag": "回避", "focus": "重點追蹤", "funds": "資金觀察",
+        "strategy": "明日策略", "risks": "風險提示", "tagline": "讓股票研究更簡單、更高效",
+        "open_source": "開源專案 · GitHub", "xiaohongshu": "小紅書",
+        "disclaimer": "AI 產生，僅供研究交流，不構成投資建議。市場有風險，決策需謹慎。",
+        "source": "資料來源",
     },
     "en": {
         "brand": "AI Stock Analysis", "stock_subtitle": "Stock decision card · thesis, levels, and risks",
@@ -113,22 +113,22 @@ _POSTER_TEXT = {
 }
 _POSTER_LABELS = {
     "en": {
-        "当前/收盘": "Current/Close", "现价": "Current", "涨跌幅": "Change", "涨跌": "Change",
-        "量比": "Volume Ratio", "换手率": "Turnover", "换手": "Turnover", "理想买入": "Ideal Entry",
-        "确认买入": "Confirmed Entry", "止损": "Stop Loss", "目标": "Target", "均线": "MA Alignment",
-        "量能": "Volume", "趋势分": "Trend Score", "MA5乖离": "MA5 Bias", "支撑": "Support", "压力": "Resistance",
-        "行动窗口": "Action Window", "下次检查": "Next Check", "上涨": "Advancers", "下跌": "Decliners",
-        "涨停": "Limit-up", "跌停": "Limit-down", "成交额": "Turnover", "赚钱效应": "Breadth Score",
-        "指数强度": "Index Strength", "涨停结构": "Limit Structure",
+        "当前/收盘": "Current/Close", "當前/收盤": "Current/Close", "现价": "Current", "現價": "Current", "涨跌幅": "Change", "漲跌幅": "Change", "涨跌": "Change", "漲跌": "Change",
+        "量比": "Volume Ratio", "换手率": "Turnover", "週轉率": "Turnover", "换手": "Turnover", "週轉": "Turnover", "理想买入": "Ideal Entry", "理想買進": "Ideal Entry",
+        "确认买入": "Confirmed Entry", "確認買進": "Confirmed Entry", "止损": "Stop Loss", "停損": "Stop Loss", "目标": "Target", "目標": "Target", "均线": "MA Alignment", "均線": "MA Alignment",
+        "量能": "Volume", "趋势分": "Trend Score", "趨勢分": "Trend Score", "MA5乖离": "MA5 Bias", "MA5乖離": "MA5 Bias", "支撑": "Support", "支撐": "Support", "压力": "Resistance", "壓力": "Resistance",
+        "行动窗口": "Action Window", "行動窗口": "Action Window", "下次检查": "Next Check", "下次檢查": "Next Check", "上涨": "Advancers", "上漲": "Advancers", "下跌": "Decliners",
+        "涨停": "Limit-up", "漲停": "Limit-up", "跌停": "Limit-down", "跌停": "Limit-down", "成交额": "Turnover", "成交額": "Turnover", "赚钱效应": "Breadth Score", "賺錢效應": "Breadth Score",
+        "指数强度": "Index Strength", "指數強度": "Index Strength", "涨停结构": "Limit Structure", "漲停結構": "Limit Structure",
     },
     "ko": {
-        "当前/收盘": "현재/종가", "现价": "현재가", "涨跌幅": "등락률", "涨跌": "등락",
-        "量比": "거래량 비율", "换手率": "회전율", "换手": "회전율", "理想买入": "이상적 진입",
-        "确认买入": "확인 진입", "止损": "손절", "目标": "목표", "均线": "이동평균",
-        "量能": "거래량", "趋势分": "추세 점수", "MA5乖离": "MA5 이격", "支撑": "지지", "压力": "저항",
-        "行动窗口": "행동 구간", "下次检查": "다음 점검", "上涨": "상승", "下跌": "하락",
-        "涨停": "상한가", "跌停": "하한가", "成交额": "거래대금", "赚钱效应": "시장 폭 점수",
-        "指数强度": "지수 강도", "涨停结构": "상한가 구조",
+        "当前/收盘": "현재/종가", "當前/收盤": "현재/종가", "现价": "현재가", "現價": "현재가", "涨跌幅": "등락률", "漲跌幅": "등락률", "涨跌": "등락", "漲跌": "등락",
+        "量比": "거래량 비율", "换手率": "회전율", "週轉率": "회전율", "换手": "회전율", "週轉": "회전율", "理想买入": "이상적 진입", "理想買進": "이상적 진입",
+        "确认买入": "확인 진입", "確認買進": "확인 진입", "止损": "손절", "停損": "손절", "目标": "목표", "目標": "목표", "均线": "이동평균", "均線": "이동평균",
+        "量能": "거래량", "趋势分": "추세 점수", "趨勢分": "추세 점수", "MA5乖离": "MA5 이격", "MA5乖離": "MA5 이격", "支撑": "지지", "支撐": "지지", "压力": "저항", "壓力": "저항",
+        "行动窗口": "행동 구간", "行動窗口": "행동 구간", "下次检查": "다음 점검", "下次檢查": "다음 점검", "上涨": "상승", "上漲": "상승", "下跌": "하락",
+        "涨停": "상한가", "漲停": "상한가", "跌停": "하한가", "跌停": "하한가", "成交额": "거래대금", "成交額": "거래대금", "赚钱效应": "시장 폭 점수", "賺錢效應": "시장 폭 점수",
+        "指数强度": "지수 강도", "指數強度": "지수 강도", "涨停结构": "상한가 구조", "漲停結構": "상한가 구조",
     },
 }
 _MARKET_LABEL_PATTERNS = (
@@ -308,7 +308,7 @@ def _plain(value: object) -> str:
 def _clean_value(value: object, *, limit: int = 90) -> str:
     text = _plain(value)
     text = re.sub(
-        r"^(?:理想买入点|次优买入点|止损位?|目标位?|ideal entry|secondary entry|stop loss|target)\s*[:：]\s*",
+        r"^(?:理想买入点|理想買進點|次优买入点|次佳買進點|止损位?|停損價?|目标位?|目標價?|ideal entry|secondary entry|stop loss|target)\s*[:：]\s*",
         "",
         text,
         flags=re.IGNORECASE,
@@ -376,7 +376,7 @@ def _poster_text(language: str, key: str) -> str:
 def _poster_html_language(language: str) -> str:
     """Map the supported report language, not the market region, to HTML lang."""
 
-    return {"zh": "zh-CN", "en": "en", "ko": "ko"}.get(language, "zh-CN")
+    return {"zh": "zh-TW", "en": "en", "ko": "ko"}.get(language, "zh-TW")
 
 
 def _poster_label(language: str, label: str) -> str:
@@ -387,6 +387,10 @@ def _poster_label(language: str, label: str) -> str:
         return label.replace("观察 ", "Watch ", 1)
     if language == "ko" and label.startswith("观察 "):
         return label.replace("观察 ", "관찰 ", 1)
+    if language == "en" and label.startswith("觀察 "):
+        return label.replace("觀察 ", "Watch ", 1)
+    if language == "ko" and label.startswith("觀察 "):
+        return label.replace("觀察 ", "관찰 ", 1)
     return label
 
 
@@ -624,8 +628,8 @@ def _compact_sniper_value(key: str, value: object) -> str:
     text = _clean_value(value, limit=120)
     if not text:
         return ""
-    if key == "ideal_buy" and any(token in text for token in ("暂无", "暂不", "不满足")):
-        return "等待企稳"
+    if key == "ideal_buy" and any(token in text for token in ("暂无", "暫無", "暂不", "暫不", "不满足", "不滿足")):
+        return "等待企穩"
     prices = _price_tokens(text)
     if not prices:
         return _compact_text(text, limit=18)
@@ -643,18 +647,18 @@ def _compact_position(value: object, *, holding: bool) -> str:
         stop_match = re.search(r"跌破\s*(\d+(?:\.\d+)?)", text)
         reduce_at = next((price for price in prices if price != (stop_match.group(1) if stop_match else "")), "")
         parts = []
-        if "减仓" in text:
-            parts.append(f"反弹至 {reduce_at} 附近减仓" if reduce_at else "反弹减仓")
+        if "减仓" in text or "減碼" in text:
+            parts.append(f"反彈至 {reduce_at} 附近減碼" if reduce_at else "反彈減碼")
         if stop_match:
-            parts.append(f"跌破 {stop_match.group(1)} 止损")
+            parts.append(f"跌破 {stop_match.group(1)} 停損")
         if parts:
             return "；".join(parts)
     if not holding:
-        if "等待" in text or "企稳" in text:
+        if "等待" in text or "企稳" in text or "企穩" in text:
             levels = " / ".join(prices[:2])
-            return f"等待 {levels} 附近企稳" if levels else "等待右侧企稳信号"
-        if "不" in text and any(term in text for term in ("建仓", "接", "买入")):
-            return "暂不建仓"
+            return f"等待 {levels} 附近企穩" if levels else "等待右側企穩訊號"
+        if "不" in text and any(term in text for term in ("建仓", "建倉", "進場", "接", "买入", "買進")):
+            return "暫不進場"
     return _compact_text(text, limit=40)
 
 
@@ -775,7 +779,9 @@ def _has_meaningful_section(markdown_text: str, *terms: str) -> bool:
         return False
     for boilerplate in (
         "建议仅供参考，不构成投资建议",
+        "建議僅供參考，不構成投資建議",
         "仅供研究交流，不构成投资建议",
+        "僅供研究交流，不構成投資建議",
         "does not constitute investment advice",
     ):
         cleaned = cleaned.replace(boilerplate, "").strip()
@@ -959,7 +965,7 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
     if headings:
         name, code = headings[0]
     else:
-        first_title = next((title for title, _body, _level in _extract_sections(markdown_text)), "个股分析")
+        first_title = next((title for title, _body, _level in _extract_sections(markdown_text)), "個股分析")
         entry = _stock_heading_entry(first_title)
         if entry:
             name, code = entry
@@ -975,10 +981,10 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
                 name = _plain(first_title[: match.start()] if match else first_title)
             name = re.sub(r"(?:分析报告|analysis report)$", "", name, flags=re.IGNORECASE).strip()
 
-    score_match = re.search(r"(?:评分|score)\s*[:：]?\s*\*{0,2}(\d{1,3})", markdown_text, re.IGNORECASE)
-    core = _section(markdown_text, "核心结论", "core conclusion", "核心判断")
+    score_match = re.search(r"(?:评分|評分|score)\s*[:：]?\s*\*{0,2}(\d{1,3})", markdown_text, re.IGNORECASE)
+    core = _section(markdown_text, "核心结论", "核心結論", "core conclusion", "核心判断", "核心判斷")
     action_terms = (
-        "买入", "加仓", "持有", "观望", "减仓", "卖出", "回避", "警戒",
+        "买入", "買進", "加仓", "加碼", "持有", "观望", "觀望", "减仓", "減碼", "卖出", "賣出", "回避", "警戒",
         "buy", "add", "hold", "watch", "reduce", "sell", "avoid", "alert",
     )
     action_value = next(
@@ -997,18 +1003,18 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
         "",
     )
     quote_trend_match = re.search(
-        r"^\s*>\s+.*?(?:评分|score)\s*[:：]?\s*\*{0,2}\d{1,3}\*{0,2}\s*\|\s*([^\n|]+)",
+        r"^\s*>\s+.*?(?:评分|評分|score)\s*[:：]?\s*\*{0,2}\d{1,3}\*{0,2}\s*\|\s*([^\n|]+)",
         markdown_text,
         re.IGNORECASE | re.MULTILINE,
     )
     trend_match = re.search(r"\*\*[^\n]+?\*\*\s*\|\s*([^\n]+)", core)
-    conclusion = _labeled_value(core, "一句话决策", "One-line Decision", limit=110)
+    conclusion = _labeled_value(core, "一句话决策", "一句話決策", "One-line Decision", limit=110)
     if not conclusion:
         match = re.search(r"\*\*[^\n]+?\*\*\s*[:：]\s*(.+)", core)
         conclusion = _clean_value(match.group(1), limit=110) if match else ""
 
     poster = StockPoster(
-        title=name or "个股分析",
+        title=name or "個股分析",
         language=_poster_language(markdown_text),
         code=code,
         report_date=_extract_date(markdown_text, generated_on),
@@ -1022,7 +1028,7 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
         conclusion=conclusion,
     )
 
-    snapshot_section = _section(markdown_text, "市场快照", "当日行情", "market snapshot", "시세 스냅샷")
+    snapshot_section = _section(markdown_text, "市场快照", "市場快照", "当日行情", "當日行情", "market snapshot", "시세 스냅샷")
     snapshot_map: dict[str, str] = {}
     for table in _parse_tables(snapshot_section):
         if len(table.rows) == 1:
@@ -1030,41 +1036,41 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
                 {_plain(header).lower(): _clean_value(value) for header, value in zip(table.headers, table.rows[0])}
             )
         snapshot_map.update(_table_map(table))
-    current = _mapped_value(snapshot_map, "当前价", "current price", "price") or _mapped_value(
-        snapshot_map, "收盘价", "收盘", "close"
+    current = _mapped_value(snapshot_map, "当前价", "當前價", "現價", "current price", "price") or _mapped_value(
+        snapshot_map, "收盘价", "收盤價", "收盘", "收盤", "close"
     )
-    change = _mapped_value(snapshot_map, "涨跌幅", "change %", "change pct")
+    change = _mapped_value(snapshot_map, "涨跌幅", "漲跌幅", "change %", "change pct")
     ratio = _mapped_value(snapshot_map, "量比", "volume ratio")
-    turnover = _mapped_value(snapshot_map, "换手率", "turnover rate")
+    turnover = _mapped_value(snapshot_map, "换手率", "週轉率", "turnover rate")
     for label, value, tone in (
-        ("当前/收盘", current, "primary"),
-        ("涨跌幅", change, "up" if not change.startswith("-") else "down"),
+        ("當前/收盤", current, "primary"),
+        ("漲跌幅", change, "up" if not change.startswith("-") else "down"),
         ("量比", ratio, "neutral"),
-        ("换手率", turnover, "neutral"),
+        ("週轉率", turnover, "neutral"),
     ):
         if value:
             poster.snapshot.append((label, value, tone))
-    poster.data_source = _mapped_value(snapshot_map, "数据源", "行情来源", "source")
+    poster.data_source = _mapped_value(snapshot_map, "数据源", "資料來源", "行情来源", "行情來源", "source")
 
-    data_section = _section(markdown_text, "数据透视", "data view", "技术面", "technicals")
+    data_section = _section(markdown_text, "数据透视", "數據透視", "資料透視", "data view", "技术面", "技術面", "technicals")
     data_map: dict[str, str] = {}
     for table in _parse_tables(data_section):
         data_map.update(_table_map(table))
-    ma = _labeled_value(data_section, "均线排列", "MA Alignment", limit=42)
-    ma = next((label for label in ("多头排列", "空头排列") if label in ma), _compact_text(ma, limit=16))
+    ma = _labeled_value(data_section, "均线排列", "均線排列", "MA Alignment", limit=42)
+    ma = next((label for label in ("多头排列", "多頭排列", "空头排列", "空頭排列") if label in ma), _compact_text(ma, limit=16))
     volume_ratio = _labeled_line(data_section, "量能", "成交量", "Volume", limit=64)
-    support = _mapped_value(data_map, "支撑位", "support")
-    resistance = _mapped_value(data_map, "压力位", "resistance")
+    support = _mapped_value(data_map, "支撑位", "支撐位", "support")
+    resistance = _mapped_value(data_map, "压力位", "壓力位", "resistance")
     for label, value, tone in (
-        ("均线", ma, "positive" if "多头" in ma.lower() or "bull" in ma.lower() else "neutral"),
+        ("均線", ma, "positive" if "多头" in ma.lower() or "多頭" in ma.lower() or "bull" in ma.lower() else "neutral"),
         ("量能", volume_ratio, "neutral"),
-        ("支撑", support, "positive"),
-        ("压力", resistance, "negative"),
+        ("支撐", support, "positive"),
+        ("壓力", resistance, "negative"),
     ):
         if value:
             poster.technical.append((label, value, tone))
 
-    battle = _section(markdown_text, "作战计划", "battle plan", "操作计划", "操作点位", "action levels")
+    battle = _section(markdown_text, "作战计划", "作戰計畫", "battle plan", "操作计划", "操作計畫", "操作点位", "操作價位", "action levels")
     sniper_table = _find_table(battle, "理想") or _find_table(battle, "ideal")
     sniper_values: dict[str, str] = {}
     if sniper_table:
@@ -1076,49 +1082,49 @@ def _stock_data(markdown_text: str, generated_on: date) -> StockPoster:
         else:
             sniper_values = _table_map(sniper_table)
     for labels, display, tone in (
-        (("理想买入点", "ideal entry"), "理想买入", "buy"),
-        (("次优买入点", "secondary entry"), "次优买入", "secondary"),
-        (("止损位", "stop loss"), "止损", "stop"),
-        (("目标位", "target"), "目标", "target"),
+        (("理想买入点", "理想買進點", "ideal entry"), "理想買進", "buy"),
+        (("次优买入点", "次佳買進點", "secondary entry"), "次佳買進", "secondary"),
+        (("止损位", "停損價", "stop loss"), "停損", "stop"),
+        (("目标位", "目標價", "target"), "目標", "target"),
     ):
         raw_value = _mapped_value(sniper_values, *labels)
         key = {
-            "理想买入": "ideal_buy",
-            "次优买入": "secondary_buy",
-            "止损": "stop_loss",
-            "目标": "take_profit",
+            "理想買進": "ideal_buy",
+            "次佳買進": "secondary_buy",
+            "停損": "stop_loss",
+            "目標": "take_profit",
         }[display]
         value = _compact_sniper_value(key, raw_value)
         if value:
-            poster.sniper.append(("确认买入" if display == "次优买入" else display, value, tone))
+            poster.sniper.append(("確認買進" if display == "次佳買進" else display, value, tone))
 
-    info = _section(markdown_text, "重要信息", "key updates", "消息面", "news flow")
+    info = _section(markdown_text, "重要信息", "重要資訊", "key updates", "消息面", "news flow")
     poster.catalysts = [
         _compact_text(item, limit=36)
-        for item in _list_after_label(info, "利好催化", "positive catalysts")[:2]
+        for item in _list_after_label(info, "利好催化", "利多催化", "positive catalysts")[:2]
     ]
     poster.risks = [
         _compact_text(item, limit=36)
-        for item in _list_after_label(info, "风险警报", "risk alerts")[:2]
+        for item in _list_after_label(info, "风险警报", "風險警報", "risk alerts")[:2]
     ]
     if not poster.risks:
         poster.risks = [
             _compact_text(item, limit=36)
             for item in _section_items(
-                _section(markdown_text, "风险提示", "risk warning", "risk alerts"), limit=2
+                _section(markdown_text, "风险提示", "風險提示", "risk warning", "risk alerts"), limit=2
             )
         ]
 
-    position_table = _find_table(core, "持仓") or _find_table(core, "position")
+    position_table = _find_table(core, "持仓") or _find_table(core, "持股") or _find_table(core, "position")
     if position_table:
         position_map = _table_map(position_table)
-        poster.no_position = _mapped_value(position_map, "空仓", "no position")
-        poster.has_position = _mapped_value(position_map, "持仓者", "holding")
-    position_section = _section(markdown_text, "持仓建议", "position advice")
+        poster.no_position = _mapped_value(position_map, "空仓", "空手", "no position")
+        poster.has_position = _mapped_value(position_map, "持仓者", "持股者", "holding")
+    position_section = _section(markdown_text, "持仓建议", "持股建議", "position advice")
     if not poster.no_position:
-        poster.no_position = _labeled_value(position_section, "空仓者", "no position", limit=90)
+        poster.no_position = _labeled_value(position_section, "空仓者", "空手者", "no position", limit=90)
     if not poster.has_position:
-        poster.has_position = _labeled_value(position_section, "持仓者", "holding", limit=90)
+        poster.has_position = _labeled_value(position_section, "持仓者", "持股者", "holding", limit=90)
     poster.no_position = _compact_position(poster.no_position, holding=False)
     poster.has_position = _compact_position(poster.has_position, holding=True)
     return poster
@@ -1170,11 +1176,11 @@ def _stock_data_from_payload(
             persisted_snapshot.get("price") or persisted_snapshot.get("close"),
             limit=18,
         )
-    current = current or _metric_value(poster.snapshot, "现价", "当前/收盘")
+    current = current or _metric_value(poster.snapshot, "现价", "現價", "当前/收盘", "當前/收盤")
     change = _signed_percent(payload.get("change_pct"))
     if not change:
         change = _clean_value(persisted_snapshot.get("pct_chg"), limit=18)
-    change = change or _metric_value(poster.snapshot, "涨跌", "涨跌幅")
+    change = change or _metric_value(poster.snapshot, "涨跌", "漲跌", "涨跌幅", "漲跌幅")
     ratio = _number_text(volume.get("volume_ratio"))
     if not ratio:
         ratio = _clean_value(persisted_snapshot.get("volume_ratio"), limit=18)
@@ -1182,15 +1188,15 @@ def _stock_data_from_payload(
     turnover = _number_text(volume.get("turnover_rate"), suffix="%")
     if not turnover:
         turnover = _clean_value(persisted_snapshot.get("turnover_rate"), limit=18)
-    turnover = turnover or _metric_value(poster.snapshot, "换手", "换手率")
+    turnover = turnover or _metric_value(poster.snapshot, "换手", "週轉", "换手率", "週轉率")
     positive_tone = _stock_positive_tone(poster.code)
     negative_tone = _opposite_color(positive_tone)
     poster.snapshot = [
         item for item in (
-            ("现价", current, "primary"),
-            ("涨跌", change, positive_tone if not change.startswith("-") else negative_tone),
+            ("現價", current, "primary"),
+            ("漲跌", change, positive_tone if not change.startswith("-") else negative_tone),
             ("量比", ratio, "neutral"),
-            ("换手", turnover, "neutral"),
+            ("週轉", turnover, "neutral"),
         ) if item[1]
     ]
     poster.data_source = (
@@ -1200,7 +1206,7 @@ def _stock_data_from_payload(
 
     ma_alignment = _clean_value(trend.get("ma_alignment"), limit=60)
     ma_summary = next(
-        (label for label in ("多头排列", "空头排列") if label in ma_alignment),
+        (label for label in ("多头排列", "多頭排列", "空头排列", "空頭排列") if label in ma_alignment),
         _compact_text(ma_alignment, limit=16),
     )
     support = _number_text(price.get("support_level"))
@@ -1209,11 +1215,11 @@ def _stock_data_from_payload(
     bias_ma5 = _signed_percent(price.get("bias_ma5"))
     payload_technical = [
         item for item in (
-            ("均线", ma_summary, "positive" if "多头" in ma_summary else "negative" if "空头" in ma_summary else "neutral"),
-            ("趋势分", trend_score, _tone_for_score(_number_text(trend.get("trend_score")))),
-            ("MA5乖离", bias_ma5, "positive" if not bias_ma5.startswith("-") else "negative"),
-            ("支撑", support, "positive"),
-            ("压力", resistance, "negative"),
+            ("均線", ma_summary, "positive" if "多头" in ma_summary or "多頭" in ma_summary else "negative" if "空头" in ma_summary or "空頭" in ma_summary else "neutral"),
+            ("趨勢分", trend_score, _tone_for_score(_number_text(trend.get("trend_score")))),
+            ("MA5乖離", bias_ma5, "positive" if not bias_ma5.startswith("-") else "negative"),
+            ("支撐", support, "positive"),
+            ("壓力", resistance, "negative"),
         ) if item[1]
     ]
     existing_technical = poster.technical
@@ -1228,10 +1234,10 @@ def _stock_data_from_payload(
 
     payload_sniper: list[tuple[str, str, str]] = []
     for key, label, tone in (
-        ("ideal_buy", "理想买入", "buy"),
-        ("secondary_buy", "确认买入", "secondary"),
-        ("stop_loss", "止损", "stop"),
-        ("take_profit", "目标", "target"),
+        ("ideal_buy", "理想買進", "buy"),
+        ("secondary_buy", "確認買進", "secondary"),
+        ("stop_loss", "停損", "stop"),
+        ("take_profit", "目標", "target"),
     ):
         value = _compact_sniper_value(key, sniper.get(key))
         if value:
@@ -1284,16 +1290,16 @@ def _market_title(markdown_text: str) -> str:
         return first_title
     market = _market_label(first_title)
     if market:
-        return f"{market}市场复盘"
+        return f"{market}市場複盤"
     hinted_market = _market_label_for_region(_market_region_hint(markdown_text))
     if hinted_market:
-        return f"{hinted_market}市场复盘"
+        return f"{hinted_market}市場複盤"
     market = _market_label(markdown_text[:600])
     if market:
-        return f"{market}市场复盘"
+        return f"{market}市場複盤"
     if _is_market_review_title(first_title):
         return first_title
-    return "A股市场复盘"
+    return "A股市場複盤"
 
 
 def _parsed_breadth_metrics(overview: str) -> list[tuple[str, str]]:
@@ -1306,7 +1312,7 @@ def _parsed_breadth_metrics(overview: str) -> list[tuple[str, str]]:
     if advance_match:
         metrics.extend(
             [
-                ("上涨", _clean_value(advance_match.group(1), limit=32)),
+                ("上漲", _clean_value(advance_match.group(1), limit=32)),
                 ("下跌", _clean_value(advance_match.group(2), limit=32)),
             ]
         )
@@ -1319,7 +1325,7 @@ def _parsed_breadth_metrics(overview: str) -> list[tuple[str, str]]:
     if limit_match:
         metrics.extend(
             [
-                ("涨停", _clean_value(limit_match.group(1), limit=32)),
+                ("漲停", _clean_value(limit_match.group(1), limit=32)),
                 ("跌停", _clean_value(limit_match.group(2), limit=32)),
             ]
         )
@@ -1330,7 +1336,7 @@ def _parsed_breadth_metrics(overview: str) -> list[tuple[str, str]]:
         flags=re.IGNORECASE,
     )
     if turnover_match:
-        metrics.append(("成交额", _clean_value(turnover_match.group(1), limit=48)))
+        metrics.append(("成交額", _clean_value(turnover_match.group(1), limit=48)))
     return [(label, value) for label, value in metrics if value]
 
 
@@ -1378,7 +1384,7 @@ def _direction_items(value: object, *, limit: int = 2) -> list[str]:
             label = candidates[-1]
         else:
             label = re.split(r"[，,。]", clause, maxsplit=1)[0]
-        label = re.sub(r"^(?:关注方向|回避方向)[:：]?", "", label).strip()
+        label = re.sub(r"^(?:关注方向|關注方向|回避方向|迴避方向)[:：]?", "", label).strip()
         label = _compact_text(label, limit=24)
         if label and label not in items:
             items.append(label)
@@ -1388,30 +1394,30 @@ def _direction_items(value: object, *, limit: int = 2) -> list[str]:
 
 
 def _market_fund_metrics(markdown_text: str) -> list[tuple[str, str, str]]:
-    section = _section(markdown_text, "资金与情绪", "fund flows", "liquidity & sentiment")
+    section = _section(markdown_text, "资金与情绪", "資金與情緒", "fund flows", "liquidity & sentiment")
     if not section:
         return []
     metrics: list[tuple[str, str, str]] = []
-    ratio = re.search(r"涨跌比(?:接近|约为|约)?\s*([\d.]+\s*:\s*[\d.]+)", section)
+    ratio = re.search(r"(?:涨跌比|漲跌比)(?:接近|约为|約為|约|約)?\s*([\d.]+\s*:\s*[\d.]+)", section)
     if ratio:
-        metrics.append(("涨跌比", ratio.group(1).replace(" ", ""), "positive"))
+        metrics.append(("漲跌比", ratio.group(1).replace(" ", ""), "positive"))
     increment = re.search(
-        r"较前(?:一交易日|日).*?放量(?:超|逾)?\s*([\d.]+)\s*亿元",
+        r"(?:较前|較前)(?:一交易日|日).*?放量(?:超|逾)?\s*([\d.]+)\s*(?:亿元|億元)",
         section,
     )
     if increment:
-        metrics.append(("增量成交", f"+{increment.group(1)}亿", "primary"))
-    if any(term in section for term in ("科技", "科创", "半导体")) and any(
-        term in section for term in ("分歧", "冲高回落", "兑现")
+        metrics.append(("增量成交", f"+{increment.group(1)}億", "primary"))
+    if any(term in section for term in ("科技", "科创", "科創", "半导体", "半導體")) and any(
+        term in section for term in ("分歧", "冲高回落", "衝高回落", "兑现", "兌現")
     ):
-        metrics.append(("资金风格", "科技主导·高位分歧", "warning"))
+        metrics.append(("資金風格", "科技主導·高位分歧", "warning"))
     return metrics[:3]
 
 
 def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables: bool = True) -> MarketPoster:
-    overview = _section(markdown_text, "盘面总览", "market summary", "breadth & liquidity", "시장 요약")
+    overview = _section(markdown_text, "盘面总览", "盤面總覽", "market summary", "breadth & liquidity", "시장 요약")
     score_match = re.search(
-        r"(?:盘面信号|市场信号|market signal|시장 신호)\*{0,2}\s*[:：]\s*(\d{1,3})/100(?:\s*[（(]([^，,)]+)[，,]\s*([^）)]+)[）)])?",
+        r"(?:盘面信号|盤面訊號|市场信号|市場訊號|market signal|시장 신호)\*{0,2}\s*[:：]\s*(\d{1,3})/100(?:\s*[（(]([^，,)]+)[，,]\s*([^）)]+)[）)])?",
         markdown_text,
         re.IGNORECASE,
     )
@@ -1425,11 +1431,11 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
         temperature=_clean_value(score_match.group(2), limit=12) if score_match and score_match.group(2) else "",
         signal=_clean_value(score_match.group(3), limit=12) if score_match and score_match.group(3) else "",
         guidance=_compact_text(
-            _labeled_value(overview, "操作建议", "Guidance", "운용 제안", "가이던스", limit=100),
+            _labeled_value(overview, "操作建议", "操作建議", "Guidance", "운용 제안", "가이던스", limit=100),
             limit=52,
         ),
     )
-    reason_text = _labeled_value(overview, "信号依据", "Drivers", "신호 근거", "동인", limit=220)
+    reason_text = _labeled_value(overview, "信号依据", "訊號依據", "Drivers", "신호 근거", "동인", limit=220)
     poster.reasons = [
         _compact_text(item, limit=34)
         for item in re.split(r"[；;]", reason_text)
@@ -1438,18 +1444,19 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
     if not poster.reasons and poster.summary:
         poster.reasons = _sentences(poster.summary, limit=2)
 
-    index_section = _section(markdown_text, "指数结构", "major indices", "index commentary", "주요 지수", "지수 구조")
+    index_section = _section(markdown_text, "指数结构", "指數結構", "major indices", "index commentary", "주요 지수", "지수 구조")
     index_table = (
         _find_table(index_section, "指数", "涨跌幅")
+        or _find_table(index_section, "指數", "漲跌幅")
         or _find_table(index_section, "index", "change")
         or _find_table(index_section, "지수", "등락률")
     )
     positive_color = "green"
     if index_table:
         headers = [header.lower() for header in index_table.headers]
-        name_i = next((i for i, value in enumerate(headers) if "指数" in value or "index" in value or "지수" in value), 0)
+        name_i = next((i for i, value in enumerate(headers) if "指数" in value or "指數" in value or "index" in value or "지수" in value), 0)
         current_i = next((i for i, value in enumerate(headers) if "最新" in value or "last" in value or "최신" in value), 1)
-        change_i = next((i for i, value in enumerate(headers) if "涨跌幅" in value or "change" in value or "등락률" in value), 2)
+        change_i = next((i for i, value in enumerate(headers) if "涨跌幅" in value or "漲跌幅" in value or "change" in value or "등락률" in value), 2)
         for row_index, row in enumerate(index_table.rows[:4]):
             if len(row) > max(name_i, current_i, change_i):
                 raw_change = (
@@ -1473,57 +1480,58 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
 
     breadth_table = (
         _find_table(overview, "上涨", "成交额")
+        or _find_table(overview, "上漲", "成交額")
         or _find_table(overview, "breadth")
         or _find_table(overview, "상승", "거래대금")
     )
     if breadth_table:
         mapping = _table_map(breadth_table)
-        advance = _mapped_value(mapping, "上涨/下跌", "advancers", "상승/하락")
-        limits = _mapped_value(mapping, "涨停/跌停", "limit-up", "상한가/하한가")
-        amount = _mapped_value(mapping, "成交额", "turnover", "거래대금")
+        advance = _mapped_value(mapping, "上涨/下跌", "上漲/下跌", "advancers", "상승/하락")
+        limits = _mapped_value(mapping, "涨停/跌停", "漲停/跌停", "limit-up", "상한가/하한가")
+        amount = _mapped_value(mapping, "成交额", "成交額", "turnover", "거래대금")
         if advance:
             parts = [part.strip() for part in advance.split("/")]
             if parts:
-                poster.breadth.append(("上涨", parts[0], positive_color))
+                poster.breadth.append(("上漲", parts[0], positive_color))
             if len(parts) > 1:
                 negative_color = "red" if positive_color == "green" else "green"
                 poster.breadth.append(("下跌", parts[1], negative_color))
         if limits:
             parts = [part.strip() for part in limits.split("/")]
             if parts:
-                poster.breadth.append(("涨停", parts[0], positive_color))
+                poster.breadth.append(("漲停", parts[0], positive_color))
             if len(parts) > 1:
                 negative_color = "red" if positive_color == "green" else "green"
                 poster.breadth.append(("跌停", parts[1], negative_color))
         if amount:
-            poster.breadth.append(("成交额", amount, "primary"))
+            poster.breadth.append(("成交額", amount, "primary"))
     if not poster.breadth:
         for label, value in _parsed_breadth_metrics(overview):
-            if label == "上涨":
+            if label == "上漲":
                 tone = positive_color
             elif label in {"下跌", "跌停"}:
                 tone = "red" if positive_color == "green" else "green"
-            elif label == "涨停":
+            elif label == "漲停":
                 tone = positive_color
             else:
                 tone = "primary"
             poster.breadth.append((label, value, tone))
 
-    sector_section = _section(markdown_text, "板块主线", "sector highlights", "sector / theme highlights",
+    sector_section = _section(markdown_text, "板块主线", "類股主線", "sector highlights", "sector / theme highlights",
                               "섹터 하이라이트", "주도 섹터")
     if include_theme_tables:
         poster.sector_source = next(
             (line for line in sector_section.splitlines()
-             if line.startswith(("口径：东方财富板块异动样本", "Source: Eastmoney board-movers sample"))),
+             if line.startswith(("口径：东方财富板块异动样本", "口徑：東方財富類股異動樣本", "Source: Eastmoney board-movers sample"))),
             "",
         )
     theme_tables = []
     industry_tables = []
     for table in _parse_tables(sector_section):
         headers = " ".join(table.headers).lower()
-        if any(term in headers for term in ("概念", "题材", "concept", "theme", "테마")):
+        if any(term in headers for term in ("概念", "题材", "題材", "concept", "theme", "테마")):
             theme_tables.append(table)
-        elif any(term in headers for term in ("板块", "sector", "섹터")):
+        elif any(term in headers for term in ("板块", "類股", "sector", "섹터")):
             industry_tables.append(table)
 
     ranking_tables = theme_tables if include_theme_tables and theme_tables else industry_tables
@@ -1546,15 +1554,15 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
         _compact_text(item, limit=34)
         for item in (_section_items(catalyst_section, limit=2) or _sentences(catalyst_section, limit=2))
     ]
-    plan_section = _section(markdown_text, "明日交易计划", "strategy plan", "outlook", "내일 거래 계획", "내일 계획")
+    plan_section = _section(markdown_text, "明日交易计划", "明日交易計畫", "strategy plan", "outlook", "내일 거래 계획", "내일 계획")
     poster.focus = _direction_items(
-        _labeled_value(plan_section, "关注方向", "focus", "관심 방향", limit=220)
+        _labeled_value(plan_section, "关注方向", "關注方向", "focus", "관심 방향", limit=220)
     )
     poster.avoid = _direction_items(
-        _labeled_value(plan_section, "回避方向", "avoid", "회피 방향", limit=220)
+        _labeled_value(plan_section, "回避方向", "迴避方向", "avoid", "회피 방향", limit=220)
     )
     poster.funds = _market_fund_metrics(markdown_text)
-    for label in ("结论", "仓位区间", "触发失效条件", "결론", "비중 구간", "무효화 조건"):
+    for label in ("结论", "結論", "仓位区间", "部位區間", "触发失效条件", "觸發失效條件", "결론", "비중 구간", "무효화 조건"):
         value = _labeled_value(plan_section, label, limit=86)
         if value:
             poster.plan.append(_compact_text(f"{label}：{value}", limit=32))
@@ -1568,13 +1576,13 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
     # Coverage notices can follow LLM-authored limits, including in older
     # persisted reports. Keep every limit before compacting the risk card.
     data_limits = _section_items(
-        _section(markdown_text, "数据边界", "data limits", "데이터 한계", all_matches=True),
+        _section(markdown_text, "数据边界", "資料邊界", "data limits", "데이터 한계", all_matches=True),
         limit=None,
     )
     poster.risks = list(dict.fromkeys(
         _compact_text(item, limit=34)
         for item in data_limits + _section_items(
-            _section(markdown_text, "风险提示", "risk alerts", "리스크 경보", "리스크 경고"),
+            _section(markdown_text, "风险提示", "風險提示", "risk alerts", "리스크 경보", "리스크 경고"),
             limit=2,
         )
     ))
@@ -1624,9 +1632,9 @@ def _market_data_from_payload(
             dimensions = light.get("dimensions")
             if isinstance(dimensions, Mapping):
                 for key, label in (
-                    ("breadth", "赚钱效应"),
-                    ("index", "指数强度"),
-                    ("limit", "涨停结构"),
+                    ("breadth", "賺錢效應"),
+                    ("index", "指數強度"),
+                    ("limit", "漲停結構"),
                 ):
                     dimension = dimensions.get(key)
                     if (
@@ -1662,11 +1670,11 @@ def _market_data_from_payload(
         )
         exact_breadth = [
             item for item in (
-                ("上涨", _number_text(breadth.get("up_count")), positive_tone),
+                ("上漲", _number_text(breadth.get("up_count")), positive_tone),
                 ("下跌", _number_text(breadth.get("down_count")), negative_tone),
-                ("涨停", _number_text(breadth.get("limit_up_count")), "hot"),
+                ("漲停", _number_text(breadth.get("limit_up_count")), "hot"),
                 ("跌停", _number_text(breadth.get("limit_down_count")), negative_tone),
-                ("成交额", amount, "primary"),
+                ("成交額", amount, "primary"),
             ) if item[1]
         ]
         if exact_breadth:
@@ -1681,7 +1689,7 @@ def _market_data_from_payload(
             poster.sector_source = {
                 "en": "Eastmoney board-movers sample, ranked by price change.",
                 "ko": "이스트머니 업종·테마 변동 표본을 등락률순으로 정렬했습니다.",
-            }.get(poster.language, "东方财富板块异动样本，按涨跌幅排序。")
+            }.get(poster.language, "東方財富類股異動樣本，按漲跌幅排序。")
     else:
         sectors = payload.get("sectors")
     top_sectors = sectors.get("top") if isinstance(sectors, Mapping) else None
@@ -1712,15 +1720,15 @@ def _market_data_from_payload(
 def _should_keep_market_fallback(markdown_text: str, data: MarketPoster) -> bool:
     expected_sections = (
         (
-            _has_meaningful_section(markdown_text, "盘面总览", "market summary", "breadth & liquidity", "시장 요약"),
+            _has_meaningful_section(markdown_text, "盘面总览", "盤面總覽", "market summary", "breadth & liquidity", "시장 요약"),
             any((data.score, data.guidance, data.reasons, data.summary, data.breadth)),
         ),
         (
-            _has_meaningful_section(markdown_text, "指数结构", "major indices", "index commentary", "주요 지수", "지수 구조"),
+            _has_meaningful_section(markdown_text, "指数结构", "指數結構", "major indices", "index commentary", "주요 지수", "지수 구조"),
             bool(data.indices),
         ),
         (
-            _has_meaningful_section(markdown_text, "板块主线", "sector highlights", "sector / theme highlights",
+            _has_meaningful_section(markdown_text, "板块主线", "類股主線", "sector highlights", "sector / theme highlights",
                                     "섹터 하이라이트", "주도 섹터"),
             bool(data.sectors or data.laggards),
         ),
@@ -1729,11 +1737,11 @@ def _should_keep_market_fallback(markdown_text: str, data: MarketPoster) -> bool
             bool(data.catalysts),
         ),
         (
-            _has_meaningful_section(markdown_text, "明日交易计划", "strategy plan", "outlook", "내일 거래 계획", "내일 계획"),
+            _has_meaningful_section(markdown_text, "明日交易计划", "明日交易計畫", "strategy plan", "outlook", "내일 거래 계획", "내일 계획"),
             bool(data.plan),
         ),
         (
-            _has_meaningful_section(markdown_text, "风险提示", "risk alerts", "리스크 경보", "리스크 경고"),
+            _has_meaningful_section(markdown_text, "风险提示", "風險提示", "risk alerts", "리스크 경보", "리스크 경고"),
             bool(data.risks),
         ),
     )
@@ -1752,9 +1760,9 @@ def _should_keep_market_fallback(markdown_text: str, data: MarketPoster) -> bool
 
 def _tone_for_action(action: str) -> str:
     normalized = (action or "").lower()
-    if any(term in normalized for term in ("买", "加仓", "buy", "add")):
+    if any(term in normalized for term in ("买", "買", "加仓", "加碼", "buy", "add")):
         return "positive"
-    if any(term in normalized for term in ("卖", "减仓", "回避", "sell", "reduce", "avoid")):
+    if any(term in normalized for term in ("卖", "賣", "减仓", "減碼", "回避", "迴避", "sell", "reduce", "avoid")):
         return "negative"
     return "primary"
 
@@ -2023,7 +2031,7 @@ def _xiaohongshu_card(branding: ShareImageBranding, language: str) -> str:
     handle = branding.xiaohongshu_handle.strip()
     account = handle or branding.xiaohongshu_url.strip()
     qr_data_uri = _asset_data_uri(branding.xiaohongshu_qr_path)
-    qr_alt = f"{label}二维码" if language == "zh" else f"{label} QR"
+    qr_alt = f"{label}二維碼" if language == "zh" else f"{label} QR"
     image = (
         f'<div class="qr-frame"><img src="{qr_data_uri}" alt="{_escape(qr_alt)}"></div>'
         if qr_data_uri else ""
