@@ -104,15 +104,15 @@ class TestMarketAnalyzerStrategyPrompt(unittest.TestCase):
 
         prompt = analyzer._build_review_prompt(MarketOverview(date="2026-02-24"), [])
 
-        self.assertIn("美股市场", prompt)
+        self.assertIn("美股市場", prompt)
         self.assertNotIn("US Market Regime Strategy", prompt)
         self.assertNotIn("Strategy Blueprint", prompt)
-        self.assertIn("风险偏好", prompt)
+        self.assertIn("風險偏好", prompt)
 
     def test_jp_kr_prompt_uses_region_aware_chinese_shell(self):
         cases = [
-            ("jp", "日本市场", "日本市场三段式复盘策略"),
-            ("kr", "韩国市场", "韩国市场三段式复盘策略"),
+            ("jp", "日本市場", "日本市場三段式複盤策略"),
+            ("kr", "韓國市場", "韓國市場三段式複盤策略"),
         ]
 
         for region, market_scope_name, strategy_title in cases:
@@ -123,16 +123,18 @@ class TestMarketAnalyzerStrategyPrompt(unittest.TestCase):
                 analyzer = MarketAnalyzer(region=region)
                 prompt = analyzer._build_review_prompt(MarketOverview(date="2026-02-24"), [])
 
-            self.assertIn(f"专业的{market_scope_name}分析师", prompt)
-            self.assertIn(f"结构化的{market_scope_name}大盘复盘报告", prompt)
-            self.assertIn(f"## 2026-02-24 {market_scope_name}大盘复盘", prompt)
-            self.assertIn("## 数据边界", prompt)
+            self.assertIn(f"專業的{market_scope_name}分析師", prompt)
+            self.assertIn(f"結構化的{market_scope_name}大盤複盤報告", prompt)
+            self.assertIn(f"## 2026-02-24 {market_scope_name}大盤複盤", prompt)
+            self.assertIn("## 資料邊界", prompt)
             self.assertIn("### 三、消息催化", prompt)
             self.assertIn(strategy_title, prompt)
+            self.assertNotIn("### 三、板塊主線", prompt)
             self.assertNotIn("### 三、板块主线", prompt)
+            self.assertNotIn("### 四、資金與情緒", prompt)
             self.assertNotIn("### 四、资金与情绪", prompt)
-            self.assertNotIn("解读成交额、涨跌停结构、市场宽度", prompt)
-            self.assertNotIn("A/H/美股市场分析师", prompt)
+            self.assertNotIn("解讀成交額、漲跌停結構、市場寬度", prompt)
+            self.assertNotIn("A/H/美股市場分析師", prompt)
 
     def test_cn_prompt_uses_english_shell_when_report_language_is_en(self):
         with patch("src.market_analyzer.get_config", return_value=SimpleNamespace(report_language="en")):

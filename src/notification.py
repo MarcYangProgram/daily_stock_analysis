@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -125,7 +126,7 @@ _TW_PHRASES_SIMPLIFIED = {
     '减仓': '減碼', '加仓': '加碼', '卖出': '賣出', '卖出信号': '賣出訊號', '反复': '反覆', '台币': '台幣',
     '哪里': '哪裡', '复制': '複製', '复杂': '複雜', '复核': '複核', '复用': '複用', '复盘': '複盤',
     '恢复': '恢復', '持仓': '持股', '持仓者': '持股者', '换手率': '週轉率', '数据': '資料', '新台币': '新臺幣',
-    '次优买入点': '次佳買進點', '止损': '停損', '止损位': '停損價', '止盈': '停利', '止盈位': '停利價', '理想买入点': '理想買進點',
+    '旅游': '旅遊', '次优买入点': '次佳買進點', '止损': '停損', '止损位': '停損價', '止盈': '停利', '止盈位': '停利價', '游览': '瀏覽', '游戏': '遊戲', '理想买入点': '理想買進點',
     '目标位': '目標價', '程序': '程式', '空仓': '空手', '空仓者': '空手者', '网络': '網路', '视频': '影片',
     '账户': '帳戶', '质量': '品質', '软件': '軟體', '这里': '這裡', '退市': '下市', '通过': '透過',
     '那里': '那裡', '里面': '裡面', '重复': '重複',
@@ -141,7 +142,7 @@ _TW_PHRASES_TRADITIONAL = {
 
 # Single-character simplified -> traditional map, derived from the
 # repository's own Chinese vocabulary (OpenCC s2tw, single-character
-# conversion). Ambiguous characters (复/只/干/台/里/制/注/系/著/面/种)
+# conversion). Ambiguous characters (复/只/干/台/里/制/注/系/著/面/种/游)
 # are NOT mapped here; they are handled by the phrase tables above or
 # left unchanged when the glyph is identical in both scripts.
 _TW_CHARS = {
@@ -174,7 +175,7 @@ _TW_CHARS = {
     '构': '構', '标': '標', '栏': '欄', '样': '樣', '档': '檔', '桥': '橋',
     '检': '檢', '横': '橫', '毕': '畢', '汇': '匯', '汤': '湯', '沟': '溝',
     '没': '沒', '沪': '滬', '泪': '淚', '洁': '潔', '洒': '灑', '浅': '淺',
-    '测': '測', '浓': '濃', '润': '潤', '涨': '漲', '温': '溫', '游': '遊',
+    '测': '測', '浓': '濃', '润': '潤', '涨': '漲', '温': '溫',
     '满': '滿', '滤': '濾', '灯': '燈', '点': '點', '炼': '煉', '烟': '煙',
     '烦': '煩', '烧': '燒', '热': '熱', '牵': '牽', '状': '狀', '狭': '狹',
     '猎': '獵', '猪': '豬', '猫': '貓', '献': '獻', '玛': '瑪', '环': '環',
@@ -209,7 +210,7 @@ _TW_CHARS = {
     '边': '邊', '达': '達', '过': '過', '运': '運', '还': '還', '这': '這',
     '进': '進', '违': '違', '连': '連', '迟': '遲', '适': '適', '选': '選',
     '逻': '邏', '遗': '遺', '邮': '郵', '邻': '鄰', '酱': '醬', '采': '採',
-    '释': '釋', '针': '針', '钉': '釘', '钓': '釣', '钟': '鍾', '钱': '錢',
+    '释': '釋', '针': '針', '钉': '釘', '钓': '釣', '钟': '鐘', '钱': '錢',
     '铜': '銅', '铝': '鋁', '铭': '銘', '铲': '鏟', '银': '銀', '链': '鏈',
     '错': '錯', '键': '鍵', '长': '長', '闪': '閃', '闭': '閉', '问': '問',
     '间': '間', '闷': '悶', '闻': '聞', '队': '隊', '阳': '陽', '阴': '陰',
@@ -230,7 +231,8 @@ _TW_PHRASES_TRADITIONAL_SORTED = sorted(
     _TW_PHRASES_TRADITIONAL.items(), key=lambda kv: -len(kv[0])
 )
 
-_NTD_PLACEHOLDER = "\x00NTD\x00"
+_TAI_NON_NTD_RE = re.compile(r"(?<!新)臺|臺(?!幣)")
+_FUPAN_FU_RE = re.compile(r"(?<!反)覆盤")
 
 
 def _to_taiwan_traditional(text: str) -> str:
@@ -249,10 +251,8 @@ def _to_taiwan_traditional(text: str) -> str:
         if src in text:
             text = text.replace(src, dst)
     # Taiwan keeps 台 except in the currency name 新臺幣.
-    text = text.replace("新臺幣", _NTD_PLACEHOLDER)
-    text = text.replace("臺", "台")
-    text = text.replace(_NTD_PLACEHOLDER, "新臺幣")
-    text = text.replace("覆盤", "複盤")
+    text = _TAI_NON_NTD_RE.sub("台", text)
+    text = _FUPAN_FU_RE.sub("複盤", text)
     return text
 
 def _safe_float(value: Any) -> Optional[float]:

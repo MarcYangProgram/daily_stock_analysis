@@ -2069,3 +2069,43 @@ def test_japanese_market_share_image_uses_korean_report_font_contract():
     assert 'html[lang="ko"] body' in html
     assert '"Noto Sans CJK KR"' in html
     assert "日経平均株価" in html
+
+
+def test_market_share_image_matches_traditional_board_sector_headings():
+    html = build_share_image_html(
+        """# 🎯 大盤複盤
+
+### 一、盤面總覽
+
+- **盤面訊號**：58/100（震盪，謹慎）
+
+| 指標 | 數值 |
+| --- | --- |
+| 上漲/下跌/平盤 | 2100 / 2400 / 100 |
+| 漲停/跌停 | 30 / 10 |
+| 兩市成交額 | 8500 億 |
+
+### 二、指數結構
+
+| 指數 | 最新 | 漲跌幅 |
+| --- | --- | --- |
+| 加權指數 | 22100.00 | +0.45% |
+
+### 三、板塊主線
+
+口徑：東方財富板塊異動樣本，按漲跌幅排序。
+
+#### 領漲板塊 Top 5
+
+| 排名 | 板塊 | 漲跌幅 |
+| --- | --- | --- |
+| 1 | 半導體 | +2.35% |
+| 2 | 金融 | -0.45% |
+""",
+        generated_on=date(2026, 8, 24),
+    )
+
+    assert "半導體" in html
+    assert "金融" in html
+    assert "口徑：東方財富板塊異動樣本，按漲跌幅排序。" in html
+    assert '<section class="report-fallback">' not in html

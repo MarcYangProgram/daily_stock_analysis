@@ -1517,12 +1517,12 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
                 tone = "primary"
             poster.breadth.append((label, value, tone))
 
-    sector_section = _section(markdown_text, "板块主线", "類股主線", "sector highlights", "sector / theme highlights",
+    sector_section = _section(markdown_text, "板块主线", "板塊主線", "類股主線", "sector highlights", "sector / theme highlights",
                               "섹터 하이라이트", "주도 섹터")
     if include_theme_tables:
         poster.sector_source = next(
             (line for line in sector_section.splitlines()
-             if line.startswith(("口径：东方财富板块异动样本", "口徑：東方財富類股異動樣本", "Source: Eastmoney board-movers sample"))),
+             if line.startswith(("口径：东方财富板块异动样本", "口徑：東方財富板塊異動樣本", "口徑：東方財富類股異動樣本", "Source: Eastmoney board-movers sample"))),
             "",
         )
     theme_tables = []
@@ -1531,7 +1531,7 @@ def _market_data(markdown_text: str, generated_on: date, *, include_theme_tables
         headers = " ".join(table.headers).lower()
         if any(term in headers for term in ("概念", "题材", "題材", "concept", "theme", "테마")):
             theme_tables.append(table)
-        elif any(term in headers for term in ("板块", "類股", "sector", "섹터")):
+        elif any(term in headers for term in ("板块", "板塊", "類股", "sector", "섹터")):
             industry_tables.append(table)
 
     ranking_tables = theme_tables if include_theme_tables and theme_tables else industry_tables
@@ -1728,7 +1728,7 @@ def _should_keep_market_fallback(markdown_text: str, data: MarketPoster) -> bool
             bool(data.indices),
         ),
         (
-            _has_meaningful_section(markdown_text, "板块主线", "類股主線", "sector highlights", "sector / theme highlights",
+            _has_meaningful_section(markdown_text, "板块主线", "板塊主線", "類股主線", "sector highlights", "sector / theme highlights",
                                     "섹터 하이라이트", "주도 섹터"),
             bool(data.sectors or data.laggards),
         ),

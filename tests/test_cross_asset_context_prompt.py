@@ -44,7 +44,7 @@ def _context(risk_appetite="risk_off", impact_summary="外部环境偏 risk-off�
 class TestRendering:
     def test_zh_section_contains_key_facts_and_sentinels(self):
         section = format_cross_asset_context_prompt_section(_context(), report_language="zh")
-        assert "## 外围环境与跨资产" in section
+        assert "## 外圍環境與跨資產" in section
         assert "BEGIN_UNTRUSTED_CROSS_ASSET_SUMMARY" in section
         assert "END_UNTRUSTED_CROSS_ASSET_SUMMARY" in section
         assert "risk-off" in section
@@ -70,7 +70,7 @@ class TestRendering:
             impact_summary="外部环境信号不足（有效信号 1 项，阈值 3 项），跨资产方向暂不可判。",
         )
         section = format_cross_asset_context_prompt_section(context, report_language="zh")
-        assert "unknown（信号不足）" in section
+        assert "unknown（訊號不足）" in section
         assert "信号不足" in section
 
     def test_empty_inputs_return_empty_string(self):
@@ -169,7 +169,7 @@ class TestClientDerivedFieldsNeverAppearBeforeTheBeginSentinel:
         assert begin < end
         assert self.HOSTILE not in section[:begin]
         assert self.HOSTILE not in section  # out-of-whitelist -> fixed unknown copy
-        assert "unknown（信号不足）" in section[:begin]
+        assert "unknown（訊號不足）" in section[:begin]
 
     def test_hostile_market_and_trade_date_never_reach_preamble_zh_and_en(self):
         for language in ("zh", "en"):
@@ -234,7 +234,7 @@ class TestClientDerivedFieldsNeverAppearBeforeTheBeginSentinel:
         assert len(lines) <= 19  # bounded (+1 for the trailing newline split)
         assert section.count("END_UNTRUSTED_CROSS_ASSET_SUMMARY") == 1
         end = section.index("END_UNTRUSTED_CROSS_ASSET_SUMMARY")
-        assert "约束" in section[end:]  # the guardrail line survives after END
+        assert "約束" in section[end:]  # the guardrail line survives after END
 
     def test_body_truncation_keeps_end_sentinel(self):
         """The body budget is enforced by the block builder itself: trimming

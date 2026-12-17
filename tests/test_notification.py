@@ -2807,5 +2807,23 @@ class TestNotificationServiceReportGeneration(unittest.TestCase):
         self.assertEqual(mock_sleep.call_count, mock_post.call_count - 1)
 
 
+class TestTaiwanTraditionalConverter(unittest.TestCase):
+    """Regression tests for Taiwan Traditional Chinese Discord normalization."""
+
+    def test_to_taiwan_traditional_wording_and_edge_cases(self):
+        from src.notification import _to_taiwan_traditional
+
+        sample = "大盘复盘 30分钟 上游 下游 游资 旅游 反覆盤整 新台币 台币 臺積電 臺灣"
+        converted = _to_taiwan_traditional(sample)
+        self.assertEqual(
+            converted,
+            "大盤複盤 30分鐘 上游 下游 游資 旅遊 反覆盤整 新臺幣 台幣 台積電 台灣",
+        )
+        # Must be idempotent
+        self.assertEqual(_to_taiwan_traditional(converted), converted)
+        # Literal NUL placeholder string in untrusted input must not turn into 新臺幣
+        self.assertEqual(_to_taiwan_traditional("中文\x00NTD\x00"), "中文\x00NTD\x00")
+
+
 if __name__ == "__main__":
     unittest.main()

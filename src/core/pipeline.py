@@ -3756,7 +3756,7 @@ class StockAnalysisPipeline:
             "status": status,
             "success": success,
             "attempts": attempts,
-            "created_at": datetime.now().isoformat(),
+            "created_at": datetime.now(TAIPEI_TZ).isoformat(),
         }
         sanitized_error = sanitize_diagnostic_text(error_message)
         if sanitized_error:

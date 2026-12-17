@@ -3179,14 +3179,19 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
 
     def _get_analysis_system_prompt(self, report_language: str, stock_code: str = "") -> str:
         """Build the analyzer system prompt with output-language guidance."""
-        # 強制覆寫為台灣繁體中文邏輯（底層模板沿用中文，但輸出指令強制轉為台灣繁體）
-        lang = "zh"
+        lang = normalize_report_language(report_language)
         market_role = get_market_role(stock_code, lang)
         market_guidelines = get_market_guidelines(stock_code, lang)
         skill_instructions, default_skill_policy, use_legacy_default_prompt = self._get_skill_prompt_sections()
+        # Korean reuses the English scaffolding (same as market review / context pack);
+        # the Korean output directive is appended below.
+        use_english_template = lang in ("en", "ko")
 
         if use_legacy_default_prompt:
-            base_prompt = self.LEGACY_DEFAULT_SYSTEM_PROMPT.replace(
+            legacy_template = (
+                self.LEGACY_DEFAULT_SYSTEM_PROMPT_EN if use_english_template else self.LEGACY_DEFAULT_SYSTEM_PROMPT
+            )
+            base_prompt = legacy_template.replace(
                 "{market_placeholder}", market_role
             ).replace(
                 "{guidelines_placeholder}", market_guidelines
@@ -3194,20 +3199,41 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         else:
             skills_section = ""
             if skill_instructions:
-                skills_section = f"## 激活的交易技能\n\n{skill_instructions}\n"
+                skills_header = "## Active Trading Skills" if use_english_template else "## 激活的交易技能"
+                skills_section = f"{skills_header}\n\n{skill_instructions}\n"
+            if use_english_template and default_skill_policy == CORE_TRADING_SKILL_POLICY_ZH:
+                default_skill_policy = CORE_TRADING_SKILL_POLICY_EN
             default_skill_policy_section = f"{default_skill_policy}\n" if default_skill_policy else ""
+            template = self.SYSTEM_PROMPT_EN if use_english_template else self.SYSTEM_PROMPT
             base_prompt = (
-                self.SYSTEM_PROMPT.replace("{market_placeholder}", market_role)
+                template.replace("{market_placeholder}", market_role)
                 .replace("{guidelines_placeholder}", market_guidelines)
                 .replace("{default_skill_policy_section}", default_skill_policy_section)
                 .replace("{skills_section}", skills_section)
             )
 
-        if normalize_report_language(report_language) != "zh":
-            # English/Korean prompts carry their own output-language block;
-            # the Taiwan wording rule below is Chinese-only and must not leak
-            # CJK text into them.
-            return base_prompt
+        if lang == "en":
+            return base_prompt + """
+
+## Output Language (highest priority)
+
+- Keep all JSON keys unchanged.
+- `decision_type` must remain `buy|hold|sell`.
+- All human-readable JSON values must be written in English.
+- Use the common English company name when you are confident; otherwise keep the original listed company name instead of inventing one.
+- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
+"""
+        if lang == "ko":
+            return base_prompt + """
+
+## Output Language (highest priority)
+
+- Keep all JSON keys unchanged.
+- `decision_type` must remain `buy|hold|sell`.
+- All human-readable JSON values must be written in Korean (한국어).
+- Use the common Korean or original listed company name when confident; do not invent one.
+- This includes `stock_name`, `trend_prediction`, `operation_advice`, `confidence_level`, nested dashboard text, checklist items, and all narrative summaries.
+"""
 
         return base_prompt + """
 

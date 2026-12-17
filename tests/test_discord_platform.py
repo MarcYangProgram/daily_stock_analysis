@@ -203,7 +203,7 @@ def test_format_response_wraps_interaction_callback():
     assert webhook_response.status_code == 200
     assert webhook_response.body["type"] == 4
     assert "data" in webhook_response.body
-    assert webhook_response.body["data"]["content"] == "分析结果"
+    assert webhook_response.body["data"]["content"] == "分析結果"
     assert webhook_response.body["data"]["tts"] is False
 
 
@@ -237,7 +237,7 @@ def test_send_followup_patches_original_message():
     mock_requests.patch.assert_called_once()
     call_args = mock_requests.patch.call_args
     assert "/app-123/interaction-token/messages/@original" in call_args[0][0]
-    assert call_args[1]["json"]["content"] == "分析结果"
+    assert call_args[1]["json"]["content"] == "分析結果"
 
 
 def test_send_followup_chunks_long_content():
