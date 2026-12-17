@@ -92,7 +92,7 @@ def test_capital_flow_bias_is_neutral_when_main_conflicts_with_windows() -> None
 def test_downgrades_buy_near_resistance_without_fund_confirmation() -> None:
     result = _result(
         decision_type="buy",
-        operation_advice="买入",
+        operation_advice="買進",
         score=65,
         current_price=33.4,
     )
@@ -105,16 +105,16 @@ def test_downgrades_buy_near_resistance_without_fund_confirmation() -> None:
 
     assert result.decision_type == "hold"
     assert result.sentiment_score <= 59
-    assert result.operation_advice == "震荡观望"
+    assert result.operation_advice == "震盪觀望"
     assert result.dashboard["decision_stability"]["applied"] is True
-    assert "不宜仅因短线反弹追买" in result.risk_warning
-    assert result.dashboard["core_conclusion"]["signal_type"] == "🟡持有观望"
+    assert "不宜僅因短線反彈追買" in result.risk_warning
+    assert result.dashboard["core_conclusion"]["signal_type"] == "🟡持有觀望"
 
 
 def test_downgrades_buy_mid_range_with_neutral_fund_flow() -> None:
     result = _result(
         decision_type="buy",
-        operation_advice="买入",
+        operation_advice="買進",
         score=66,
         current_price=32.0,
     )
@@ -127,20 +127,20 @@ def test_downgrades_buy_mid_range_with_neutral_fund_flow() -> None:
 
     assert result.decision_type == "hold"
     assert result.sentiment_score <= 59
-    assert result.operation_advice == "震荡观望"
-    assert "资金流不明确" in result.risk_warning
+    assert result.operation_advice == "震盪觀望"
+    assert "資金流不明確" in result.risk_warning
 
 
 def test_downgrades_buy_when_capital_flow_is_unavailable() -> None:
     buy_result = _result(
         decision_type="buy",
-        operation_advice="买入",
+        operation_advice="買進",
         score=66,
         current_price=32.0,
     )
     sell_result = _result(
         decision_type="sell",
-        operation_advice="卖出",
+        operation_advice="賣出",
         score=30,
         current_price=30.4,
         change_pct=-2.1,
@@ -158,18 +158,18 @@ def test_downgrades_buy_when_capital_flow_is_unavailable() -> None:
     )
 
     assert buy_result.decision_type == "hold"
-    assert buy_result.operation_advice == "持有观察"
+    assert buy_result.operation_advice == "持有觀察"
     assert buy_result.confidence_level == "低"
     assert buy_result.sentiment_score <= 59
     assert buy_result.dashboard["decision_stability"]["applied"] is True
-    assert buy_result.dashboard["decision_stability"]["capital_flow_status"] == "市场或当前源暂不支持资金流"
-    assert "买入结论缺少资金面确认" in buy_result.dashboard["decision_stability"]["reason"]
-    assert buy_result.dashboard["core_conclusion"]["signal_type"] == "🟡持有观望"
+    assert buy_result.dashboard["decision_stability"]["capital_flow_status"] == "市場或當前源暫不支持資金流"
+    assert "買進結論缺少資金面確認" in buy_result.dashboard["decision_stability"]["reason"]
+    assert buy_result.dashboard["core_conclusion"]["signal_type"] == "🟡持有觀望"
     assert sell_result.decision_type == "sell"
-    assert sell_result.operation_advice == "卖出"
+    assert sell_result.operation_advice == "賣出"
     assert sell_result.dashboard["decision_stability"]["applied"] is False
-    assert sell_result.dashboard["decision_stability"]["capital_flow_status"] == "市场或当前源暂不支持资金流"
-    assert "未使用资金流校准" in sell_result.dashboard["decision_stability"]["reason"]
+    assert sell_result.dashboard["decision_stability"]["capital_flow_status"] == "市場或當前源暫不支持資金流"
+    assert "未使用資金流校準" in sell_result.dashboard["decision_stability"]["reason"]
 
 
 @pytest.mark.parametrize(
@@ -192,7 +192,7 @@ def test_preserves_buy_when_capital_flow_is_structurally_not_supported(
     result = _result(
         code=code,
         decision_type="buy",
-        operation_advice="买入",
+        operation_advice="買進",
         score=85,
         current_price=32.0,
     )
@@ -203,12 +203,12 @@ def test_preserves_buy_when_capital_flow_is_structurally_not_supported(
     )
 
     assert result.decision_type == "buy"
-    assert result.operation_advice == "买入"
+    assert result.operation_advice == "買進"
     assert result.sentiment_score == 85
     assert result.confidence_level == "中"
     assert result.dashboard["sentiment_score"] == 85
     assert result.dashboard["decision_stability"]["applied"] is False
-    assert result.dashboard["decision_stability"]["capital_flow_status"] == "当前标的暂不支持资金流"
+    assert result.dashboard["decision_stability"]["capital_flow_status"] == "當前標的暫不支持資金流"
     assert "reason" not in result.dashboard["decision_stability"]
     assert "decision_score_calibration" not in result.dashboard
 
@@ -241,9 +241,9 @@ def test_still_downgrades_buy_when_capital_flow_fails_or_is_missing(code: str, s
     assert result.sentiment_score == 59
     assert result.dashboard["decision_stability"]["applied"] is True
     if status == "failed":
-        assert result.dashboard["decision_stability"]["capital_flow_status"] == "资金流取数失败"
-    assert "暂不支持" not in result.dashboard["decision_stability"]["capital_flow_status"]
-    assert "买入结论缺少资金面确认" in result.dashboard["decision_stability"]["reason"]
+        assert result.dashboard["decision_stability"]["capital_flow_status"] == "資金流取數失敗"
+    assert "暫不支持" not in result.dashboard["decision_stability"]["capital_flow_status"]
+    assert "買進結論缺少資金面確認" in result.dashboard["decision_stability"]["reason"]
 
 
 def test_downgrades_buy_when_capital_flow_values_are_na() -> None:
@@ -272,9 +272,9 @@ def test_downgrades_buy_when_capital_flow_values_are_na() -> None:
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "持有观察"
+    assert result.operation_advice == "持有觀察"
     assert result.dashboard["decision_stability"]["applied"] is True
-    assert "资金流数据缺失" in result.dashboard["decision_stability"]["capital_flow_status"]
+    assert "資金流資料缺失" in result.dashboard["decision_stability"]["capital_flow_status"]
 
 
 def test_downgrades_buy_advice_when_decision_type_is_hold_and_capital_flow_unavailable() -> None:
@@ -292,10 +292,10 @@ def test_downgrades_buy_advice_when_decision_type_is_hold_and_capital_flow_unava
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "持有观察"
+    assert result.operation_advice == "持有觀察"
     assert result.sentiment_score <= 59
     assert result.dashboard["decision_stability"]["applied"] is True
-    assert "买入结论缺少资金面确认" in result.dashboard["decision_stability"]["reason"]
+    assert "買進結論缺少資金面確認" in result.dashboard["decision_stability"]["reason"]
 
 
 def test_downgrades_buy_when_capital_flow_status_is_unavailable_case_insensitive() -> None:
@@ -313,9 +313,9 @@ def test_downgrades_buy_when_capital_flow_status_is_unavailable_case_insensitive
     )
 
     assert buy_result.decision_type == "hold"
-    assert buy_result.operation_advice == "持有观察"
+    assert buy_result.operation_advice == "持有觀察"
     assert buy_result.dashboard["decision_stability"]["applied"] is True
-    assert buy_result.dashboard["decision_stability"]["capital_flow_status"] == "市场或当前源暂不支持资金流"
+    assert buy_result.dashboard["decision_stability"]["capital_flow_status"] == "市場或當前源暫不支持資金流"
 
 
 def test_downgrades_hk_buy_without_futu_capital_flow_source() -> None:
@@ -333,10 +333,10 @@ def test_downgrades_hk_buy_without_futu_capital_flow_source() -> None:
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "持有观察"
+    assert result.operation_advice == "持有觀察"
     assert result.sentiment_score == 59
     assert result.dashboard["decision_stability"]["applied"] is True
-    assert result.dashboard["decision_stability"]["capital_flow_status"] == "市场或当前源暂不支持资金流"
+    assert result.dashboard["decision_stability"]["capital_flow_status"] == "市場或當前源暫不支持資金流"
 
 
 def test_skips_downgrade_when_only_generic_risk_warning_and_sell_near_support() -> None:
@@ -356,8 +356,8 @@ def test_skips_downgrade_when_only_generic_risk_warning_and_sell_near_support() 
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "洗盘观察"
-    assert "价格贴近支撑且未见资金持续流出" in result.risk_warning
+    assert result.operation_advice == "洗盤觀察"
+    assert "價格貼近支撐且未見資金持續流出" in result.risk_warning
 
 
 def test_stability_can_infer_decision_from_natural_chinese_phrases_in_analyzer_path() -> None:
@@ -376,7 +376,7 @@ def test_stability_can_infer_decision_from_natural_chinese_phrases_in_analyzer_p
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "洗盘观察"
+    assert result.operation_advice == "洗盤觀察"
     assert result.dashboard["decision_stability"]["applied"] is True
 
 
@@ -397,8 +397,8 @@ def test_downgrades_sell_near_support_without_sustained_outflow() -> None:
 
     assert result.decision_type == "hold"
     assert result.sentiment_score >= 45
-    assert result.operation_advice == "洗盘观察"
-    assert "不宜仅因单日下跌直接卖出" in result.risk_warning
+    assert result.operation_advice == "洗盤觀察"
+    assert "不宜僅因單日下跌直接賣出" in result.risk_warning
 
 
 def test_preserves_sell_signal_when_significant_risk_exists_near_support() -> None:
@@ -438,5 +438,5 @@ def test_refines_hold_pullback_near_support_as_shakeout_watch() -> None:
     )
 
     assert result.decision_type == "hold"
-    assert result.operation_advice == "洗盘观察"
-    assert "更适合按洗盘观察处理" in result.risk_warning
+    assert result.operation_advice == "洗盤觀察"
+    assert "更適合按洗盤觀察處理" in result.risk_warning

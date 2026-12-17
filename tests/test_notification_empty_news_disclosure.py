@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from src.notification import NotificationService
 
 
-ZERO_HIT_DISCLOSURE = "⚠️ 本次未获取到可用的新闻面数据，以下结论未纳入新闻维度证据。"
-NO_CHANNEL_DISCLOSURE = "⚠️ 未配置搜索渠道，本次分析未纳入新闻面证据。"
+ZERO_HIT_DISCLOSURE = "⚠️ 本次未取得可用的新聞面數據，以下結論未納入新聞維度證據。"
+NO_CHANNEL_DISCLOSURE = "⚠️ 未設定搜尋管道，本次分析未納入新聞面證據。"
 EN_ZERO_HIT_DISCLOSURE = (
     "⚠️ No news data could be retrieved for this run; "
     "the conclusions below do not incorporate news-based evidence."
@@ -116,7 +116,7 @@ class EmptyNewsDisclosureTestCase(unittest.TestCase):
         """提示要说清后果，让读者知道结论该打几折，而不只是「没数据」。"""
         report = self._render(_make_result(news_result_count=0))
 
-        self.assertIn("未纳入新闻维度证据", report)
+        self.assertIn("未納入新聞維度證據", report)
 
 
 class ResultFieldContractTestCase(unittest.TestCase):

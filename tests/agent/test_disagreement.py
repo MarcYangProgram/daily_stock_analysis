@@ -617,11 +617,11 @@ def test_evidence_debate_runs_through_decision_and_risk_runtime(
         assert result.runtime_facts.risk_review_status == StageStatus.FAILED
         assert result.runtime_facts.risk_override_application.post_risk_signal.value == "hold"
         assert result.dashboard["decision_type"] == "hold"
-        assert result.dashboard["operation_advice"] == "观望"
+        assert result.dashboard["operation_advice"] == "觀望"
         assert "风控必审尚未完成" in result.dashboard["analysis_summary"]
-        assert "立即买入" not in result.dashboard["key_points"]
-        assert result.dashboard["phase_decision"]["immediate_action"] == "观望"
-        assert result.dashboard["dashboard"]["phase_decision"]["immediate_action"] == "观望"
+        assert "立即買進" not in result.dashboard["key_points"]
+        assert result.dashboard["phase_decision"]["immediate_action"] == "觀望"
+        assert result.dashboard["dashboard"]["phase_decision"]["immediate_action"] == "觀望"
         assert result.stage_trajectories[-2]["status"] == "failed"
 
     if risk_reply != "high" or override_enabled:

@@ -11,6 +11,7 @@ import platform
 import sys
 from datetime import datetime
 from typing import List
+from zoneinfo import ZoneInfo
 
 from bot.commands.base import BotCommand
 from bot.models import BotMessage, BotResponse
@@ -60,8 +61,10 @@ class StatusCommand(BotCommand):
         """收集系统状态信息"""
         from src.config import _uses_direct_env_provider, get_configured_llm_models
 
+        # Bot replies are read in Taiwan; show Taipei time, not the host's
+        # naive local time (UTC when the bot runs on a server).
         status = {
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d %H:%M:%S"),
             "python_version": f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}",
             "platform": platform.system(),
             "stock_count": len(config.stock_list),

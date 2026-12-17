@@ -261,7 +261,7 @@ class TestPayloadStructuredFields:
         assert "cross_market_note" not in payload
         assert "ma_status" not in payload["indices"][0]
         # 确定性分化诊断仍然兜底
-        assert "背离" in payload["breadth"]["divergence_diagnosis"]
+        assert "背離" in payload["breadth"]["divergence_diagnosis"]
 
     def test_partial_fields_degrade_per_field(self):
         partial = {
@@ -298,11 +298,11 @@ class TestPayloadStructuredFields:
         # 附录 fence 已剥离，但 fence 之后注入的兜底板块/概念表必须完整保留。
         assert "```json" not in result.report
         assert "### 三、板块主线" in result.report
-        assert "行业板块领涨 Top 5" not in result.report
+        assert "行業板塊領漲 Top 5" not in result.report
         assert result.structured_payload["sectors"]["top"] == overview.top_sectors
-        assert "领涨题材 Top 5" in result.report
-        assert "| 排名 | 题材 | 涨跌幅 |" in result.report
-        assert "概念板块" not in result.report
+        assert "領漲題材 Top 5" in result.report
+        assert "| 排名 | 題材 | 漲跌幅 |" in result.report
+        assert "概念板塊" not in result.report
         assert "AI算力" in result.report
         assert "AI算力" in result.structured_payload["markdown_report"]
 
@@ -361,16 +361,16 @@ class TestPayloadStructuredFields:
         assert calls == [ak.stock_board_concept_name_em, ak.stock_board_change_em]
         if not sample_available:
             assert not overview.top_concepts and not overview.bottom_concepts
-            assert "行业参考" in result.report
+            assert "行業參考" in result.report
             assert "通用设备制造业" in result.report
-            assert "板块异动样本" not in result.report
+            assert "板塊異動樣本" not in result.report
             return
 
         assert [row["name"] for row in overview.top_concepts] == ["机器人", "玻璃基板", "MLCC"]
         assert overview.bottom_concepts == [
             {"name": "CXO", "change_pct": -2.1, "source": BOARD_MOVERS_SAMPLE_SOURCE}
         ]
-        assert "板块异动样本" in result.report
+        assert "板塊異動樣本" in result.report
         assert "| 1 | 机器人 | +3.60% |" in result.report
         assert "| 1 | CXO | -2.10% |" in result.report
         assert "通用设备制造业" not in result.report
@@ -388,7 +388,7 @@ class TestPayloadStructuredFields:
         ma._get_sector_rankings(overview)
         block = ma._build_sector_block(overview)
 
-        assert "行业参考" in block
+        assert "行業參考" in block
         assert "煤炭开采和洗选业" in block
         assert "社会工作" not in block
         assert "医药制造业" not in block
@@ -620,7 +620,7 @@ class TestIndexCommentMapping:
         # 修复前仅输出“- 日经225: 40000.00 (↑0.50%)”，模型无从得知内部代码 N225
         assert "- 日经225 (N225): 40000.00 (↑0.50%)" in prompt, "主要指数输入未携带内部代码"
         assert "- 东证指数 (TOPX): 2800.00 (↓0.20%)" in prompt
-        assert "原样" in prompt, "附录未要求模型原样回传内部代码"
+        assert "原樣" in prompt, "附录未要求模型原樣回傳內部代碼"
         assert '"name"' in prompt, "附录未要求回传指数名称（名称回退的前提）"
 
     def test_en_prompt_index_input_carries_internal_code(self):
@@ -749,8 +749,8 @@ class TestDivergenceDiagnosisFallback:
 
         diagnosis = payload["breadth"]["divergence_diagnosis"]
         assert isinstance(diagnosis, str) and diagnosis
-        assert "背离" in diagnosis
-        assert "护盘" in diagnosis
+        assert "背離" in diagnosis
+        assert "護盤" in diagnosis
 
     def test_no_breadth_data_means_no_diagnosis(self):
         ma = _make_analyzer(report_text="复盘")
@@ -786,8 +786,8 @@ class TestDivergenceDiagnosisFallback:
 
         diagnosis = payload["breadth"]["divergence_diagnosis"]
         assert isinstance(diagnosis, str) and diagnosis
-        assert "背离" not in diagnosis
-        assert "涨停" in diagnosis
+        assert "背離" not in diagnosis
+        assert "漲停" in diagnosis
 
     def test_missing_index_quotes_never_claims_breadth_matches_index(self):
         """OR-COR-c81484a4：指数行情全部缺失时，兜底不得声称“宽度与指数表现基本匹配”。"""
@@ -799,8 +799,8 @@ class TestDivergenceDiagnosisFallback:
         diagnosis = payload["breadth"]["divergence_diagnosis"]
         assert isinstance(diagnosis, str) and diagnosis
         assert "匹配" not in diagnosis, diagnosis
-        assert "指数行情缺失" in diagnosis, diagnosis
-        assert "仅基于涨跌家数统计" in diagnosis, diagnosis
+        assert "指數行情缺失" in diagnosis, diagnosis
+        assert "僅基於漲跌家數統計" in diagnosis, diagnosis
 
     def test_missing_index_quotes_flag_every_pure_breadth_conclusion(self):
         """指数缺失时，扩散/收缩结论同样必须标明仅基于涨跌家数、缺少指数对比。"""
@@ -811,7 +811,7 @@ class TestDivergenceDiagnosisFallback:
 
             diagnosis = ma.build_market_review_payload(overview, [], "复盘报告")["breadth"]["divergence_diagnosis"]
 
-            assert "指数行情缺失" in diagnosis, diagnosis
+            assert "指數行情缺失" in diagnosis, diagnosis
             assert "匹配" not in diagnosis, diagnosis
 
     def test_missing_index_quotes_diagnosis_in_english(self):
@@ -838,13 +838,13 @@ class TestDivergenceDiagnosisFallback:
         diagnosis = ma.build_market_review_payload(overview, [], "复盘报告")["breadth"]["divergence_diagnosis"]
 
         assert "基本匹配" in diagnosis, diagnosis
-        assert "指数行情缺失" not in diagnosis, diagnosis
+        assert "指數行情缺失" not in diagnosis, diagnosis
 
     def test_reversed_direction_breadth_never_claims_match(self):
         """OR-COR-97335eff：指数下跌而个股多数上涨时方向相反，兜底不得定性“基本匹配”。
 
         bot 内存复现场景：指数平均下跌 2%，2700 家上涨、2300 家下跌（上涨占比 54%，
-        未跨过 55% 背离阈值）→ 修复前落入“其余区间”分支输出“宽度与指数表现基本匹配”，
+        未跨过 55% 背離阈值）→ 修复前落入“其余区间”分支输出“宽度与指数表现基本匹配”，
         但指数与个股涨跌方向明显相反。方向不一致时只能陈述观测值。
         """
         ma = _make_analyzer(report_text="复盘")
@@ -861,7 +861,7 @@ class TestDivergenceDiagnosisFallback:
         diagnosis = ma.build_market_review_payload(overview, [], "复盘报告")["breadth"]["divergence_diagnosis"]
 
         assert "匹配" not in diagnosis, diagnosis
-        assert "上涨家数占比 54%" in diagnosis, diagnosis
+        assert "上漲家數佔比 54%" in diagnosis, diagnosis
 
 
 class TestStructuredTextSanitizing:
@@ -998,7 +998,7 @@ class TestBackwardCompatibility:
 
         # 正文概念/题材表保留一份；兜底块不得把同一份数据再追加成第二张表
         assert rendered.count("AI算力") == 1
-        assert rendered.count("领涨题材 Top 5") == 0
+        assert rendered.count("領漲題材 Top 5") == 0
         assert rendered.count("领涨概念 Top 5") == 0
 
     def test_existing_theme_table_is_not_duplicated(self):
@@ -1025,7 +1025,7 @@ class TestBackwardCompatibility:
         assert rendered.count("AI算力") == 1
         assert rendered.count("领涨题材 Top 5") == 1
         assert "半导体" not in rendered
-        assert "领涨板块 Top 5" not in rendered
+        assert "領漲板塊 Top 5" not in rendered
 
     def test_existing_concept_table_is_not_followed_by_industry_fallback(self):
         concept_table = (
@@ -1050,10 +1050,10 @@ class TestBackwardCompatibility:
 
         # 概念表不重复
         assert rendered.count("AI算力") == 1
-        assert rendered.count("领涨题材 Top 5") == 0
+        assert rendered.count("領漲題材 Top 5") == 0
         assert rendered.count("领涨概念 Top 5") == 0
         assert "半导体" not in rendered
-        assert "领涨板块 Top 5" not in rendered
+        assert "領漲板塊 Top 5" not in rendered
 
     def test_render_ignores_new_fields_zero_diff(self):
         ma = _make_analyzer(report_text="复盘")
@@ -1110,10 +1110,10 @@ class TestPromptAppendix:
         ma = _make_analyzer()
         prompt = ma._build_review_prompt(_cn_overview(), [])
 
-        assert "结构化数据附录" in prompt
+        assert "結構化資料附錄" in prompt
         for key in ("summary", "divergence_diagnosis", "style_rotation", "catalysts", "next_day_plan"):
             assert key in prompt
-        assert "严禁编造" in prompt
+        assert "嚴禁編造" in prompt
         # OR-COR-91e5bc73：指数行情未提供均线/历史收盘价，附录模板不得再要求 ma_status
         assert "ma_status" not in prompt, "附录模板仍在要求无行情支撑的 ma_status"
         assert "均线状态" not in prompt, "附录模板仍在提及均线状态"

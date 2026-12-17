@@ -610,9 +610,9 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
         )
 
         self.assertIn("### 板块主线", markdown)
-        self.assertIn("#### 领涨板块 Top 5", markdown)
+        self.assertIn("#### 領漲板塊 Top 5", markdown)
         self.assertIn("| 1 | AI算力 | +3.25% |", markdown)
-        self.assertIn("#### 领跌板块 Top 5", markdown)
+        self.assertIn("#### 領跌板塊 Top 5", markdown)
         self.assertIn("| 1 | 煤炭 | -1.12% |", markdown)
 
     def test_render_market_review_payload_markdown_appends_structured_concept_fallback(self) -> None:
@@ -639,11 +639,11 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
             wrapper_title="🎯 大盘复盘",
         )
 
-        self.assertNotIn("#### 领涨板块 Top 5", markdown)
-        self.assertIn("#### 领涨题材 Top 5", markdown)
-        self.assertIn("| 排名 | 题材 | 涨跌幅 |", markdown)
+        self.assertNotIn("#### 領漲板塊 Top 5", markdown)
+        self.assertIn("#### 領漲題材 Top 5", markdown)
+        self.assertIn("| 排名 | 題材 | 漲跌幅 |", markdown)
         self.assertIn("| 1 | 机器人概念 | +4.20% |", markdown)
-        self.assertIn("#### 领跌题材 Top 5", markdown)
+        self.assertIn("#### 領跌題材 Top 5", markdown)
         self.assertIn("| 1 | 转基因 | -2.05% |", markdown)
 
     def test_render_market_review_payload_markdown_keeps_injected_chinese_sector_block_once(self) -> None:
@@ -668,8 +668,8 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
 
         self.assertEqual(markdown.count("#### 行业板块领涨 Top 5"), 1)
         self.assertNotIn("### 板块主线", markdown)
-        self.assertNotIn("#### 领涨板块 Top 5", markdown)
-        self.assertNotIn("#### 领跌板块 Top 5", markdown)
+        self.assertNotIn("#### 領漲板塊 Top 5", markdown)
+        self.assertNotIn("#### 領跌板塊 Top 5", markdown)
 
     def test_render_market_review_payload_markdown_appends_each_market_sector_fallback(self) -> None:
         markdown = market_review_module._render_market_review_payload_markdown(
@@ -846,7 +846,7 @@ class MarketReviewLocalizationTestCase(unittest.TestCase):
                     self.assertIsNotNone(row)
                     self.assertEqual(row.id, saved)
                     self.assertEqual(row.code, market_review_module.MARKET_REVIEW_HISTORY_CODE)
-                    self.assertEqual(row.name, "大盘复盘")
+                    self.assertEqual(row.name, "大盤複盤")
                     self.assertEqual(row.report_type, market_review_module.MARKET_REVIEW_REPORT_TYPE)
                     self.assertEqual(row.news_content, "## 今日大盘\n\n复盘正文")
                     self.assertIn("# 🎯 大盘复盘", row.raw_result)

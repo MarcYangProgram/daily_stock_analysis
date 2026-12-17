@@ -72,7 +72,7 @@ def test_au_currency_and_decision_service():
     from src.services.decision_signal_service import DecisionSignalService
     from src.services.portfolio_service import PortfolioService
     assert '澳元' in NotificationService._format_amount_cn(1000,'AUD')
-    assert '新西兰元' in NotificationService._format_amount_cn(1000,'NZD')
+    assert '新西蘭元' in NotificationService._format_amount_cn(1000,'NZD')
     assert DecisionSignalService._normalize_market('au')=='au'
     assert PortfolioService._default_currency_for_market('au')=='AUD'
 

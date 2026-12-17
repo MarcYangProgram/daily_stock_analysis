@@ -143,7 +143,7 @@ class TestHistoryServiceDisplay:
             created_at = None
 
         markdown = HistoryService()._generate_single_stock_markdown(result, MockRecord())
-        assert "信号归因" in markdown or "Signal Attribution" in markdown
+        assert "訊號歸因" in markdown or "Signal Attribution" in markdown
         assert "70%" in markdown or "70%" in markdown
 
     def test_no_signal_attribution_no_section(self):

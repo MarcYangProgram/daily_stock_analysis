@@ -275,8 +275,8 @@ def test_build_action_fields_keeps_hyphenated_financial_compound_terms_empty(adv
 @pytest.mark.parametrize(
     ("advice", "expected_action", "expected_label"),
     [
-        ("buy after sell-off", "buy", "买入"),
-        ("sell after buy-back rumor", "sell", "卖出"),
+        ("buy after sell-off", "buy", "買進"),
+        ("sell after buy-back rumor", "sell", "賣出"),
     ],
 )
 def test_financial_compound_mask_preserves_separate_action_terms(
@@ -330,7 +330,7 @@ def test_build_action_fields_prefers_explicit_action_over_advice() -> None:
         report_language="zh",
     )
 
-    assert fields == {"action": "watch", "action_label": "观望"}
+    assert fields == {"action": "watch", "action_label": "觀望"}
 
 
 def test_build_action_fields_keeps_empty_action_without_advice_or_explicit_action() -> None:
@@ -370,13 +370,13 @@ def test_build_action_fields_can_align_neutral_action_with_directional_score() -
         operation_advice="持有",
         sentiment_score=72,
         align_with_score=True,
-    ) == {"action": "buy", "action_label": "买入"}
+    ) == {"action": "buy", "action_label": "買進"}
 
     assert build_action_fields(
         operation_advice="观望",
         sentiment_score=28,
         align_with_score=True,
-    ) == {"action": "reduce", "action_label": "减仓"}
+    ) == {"action": "reduce", "action_label": "減碼"}
 
 
 def test_build_action_fields_keeps_neutral_score_conflict_when_guardrail_is_explicit() -> None:
@@ -385,7 +385,7 @@ def test_build_action_fields_keeps_neutral_score_conflict_when_guardrail_is_expl
         sentiment_score=72,
         guardrail_reason="等待回踩确认",
         align_with_score=True,
-    ) == {"action": "watch", "action_label": "观望"}
+    ) == {"action": "watch", "action_label": "觀望"}
 
 
 def test_display_helpers_share_score_aligned_action_with_report_rows_and_counts() -> None:

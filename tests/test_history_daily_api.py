@@ -125,19 +125,19 @@ class HistoryDailyApiTestCase(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_daily_list_is_lightweight_without_price_fields(self) -> None:
-        """spec 1：每股一行轻量字段，无价位列，字段缺失自适应（score 缺失 label 为 null）。"""
+        """spec 1：每股一行輕量字段，無價位列，字段缺失自適應（score 缺失 label 為 null）。"""
         bounds_start, _bounds_end = HistoryService.shanghai_day_bounds_local(QUERY_DATE)
         self._add_history(
             "600519",
             bounds_start + timedelta(minutes=30),
-            name="贵州茅台",
+            name="貴州茅台",
             sentiment_score=82,
         )
         # 无评分记录：sentiment_label 必须为 null（不落回 0 分标签）
         self._add_history(
             "000001",
             bounds_start + timedelta(minutes=10),
-            name="平安银行",
+            name="平安銀行",
             sentiment_score=None,
             operation_advice=None,
             trend_prediction=None,
@@ -154,8 +154,8 @@ class HistoryDailyApiTestCase(unittest.TestCase):
             self.assertFalse(FORBIDDEN_LIST_KEYS & set(item.keys()))
 
         by_code = {item["code"]: item for item in payload["items"]}
-        self.assertEqual(by_code["600519"]["name"], "贵州茅台")
-        self.assertEqual(by_code["600519"]["sentiment_label"], "极度乐观")
+        self.assertEqual(by_code["600519"]["name"], "貴州茅台")
+        self.assertEqual(by_code["600519"]["sentiment_label"], "極度樂觀")
         self.assertIsNone(by_code["000001"]["sentiment_label"])
         self.assertIsNone(by_code["000001"]["operation_advice"])
 

@@ -83,7 +83,7 @@ def test_tw_prompt_uses_taiwan_context_and_discloses_partial_coverage(language):
         assert "Korean (한국어)" in prompt
     assert analyzer._format_turnover_value(0) == "N/A"
     assert analyzer._format_turnover_value(2_500_000_000) == "2.50"
-    assert analyzer._get_turnover_unit_label() == ("十亿新台币" if language == "zh" else "TWD bn")
+    assert analyzer._get_turnover_unit_label() == ("十億新臺幣" if language == "zh" else "TWD bn")
 
 
 @pytest.mark.parametrize("language", ["zh", "en", "ko"])
@@ -107,7 +107,7 @@ def test_tw_missing_indices_remain_visible_in_report_payload_and_poster(language
             assert f"{code}:" in report
             assert f"{code}:" in html
     if "TWII" not in codes:
-        assert "指数数据不足" in report if language == "zh" else "insufficient index data" in report
+        assert "指數資料不足" in report if language == "zh" else "insufficient index data" in report
     assert "A-share Market Recap" not in report
 
 
@@ -253,6 +253,6 @@ def test_tw_recap_round_trip_through_history_context_and_notification(isolated_d
 @pytest.mark.parametrize("heading", ["台股大盘复盘", "Taiwan Market Recap", "대만 시황 리뷰"])
 def test_tw_markdown_only_share_image_recognizes_market_heading(heading):
     html = build_share_image_html(f"# {heading}\n\n### Data Limits\n- TWOII: data unavailable")
-    assert ("台股市场复盘" if heading == "台股大盘复盘" else heading) in html
+    assert ("台股市場複盤" if heading == "台股大盘复盘" else heading) in html
     assert 'class="poster market' in html
     assert "TWOII: data unavailable" in html

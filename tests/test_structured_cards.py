@@ -997,8 +997,8 @@ def test_discord_flattens_tables_and_custom_webhook_chunks_without_tail_loss():
         assert d_sender.send_to_discord(table_md) is True
     assert len(d_posted) >= 2
     assert "|---|" not in "\n".join(d_posted)
-    assert "• 止损位：22.40元" in d_posted[0]
-    assert "尾部风险提示绝不丢弃！" in d_posted[-1]
+    assert "• 停損價：22.40元" in d_posted[0]
+    assert "尾部風險提示絕不丟棄！" in d_posted[-1]
 
     # CustomWebhookSender Discord branch chunks instead of truncating at 1900 chars
     cw_cfg = SimpleNamespace(
@@ -1020,7 +1020,7 @@ def test_discord_flattens_tables_and_custom_webhook_chunks_without_tail_loss():
     assert len(cw_posted) >= 2
     assert all(len(c) <= 2000 for c in cw_posted)
     assert "|---|" not in "\n".join(cw_posted)
-    assert "尾部风险提示绝不丢弃！" in cw_posted[-1]
+    assert "尾部風險提示絕不丟棄！" in cw_posted[-1]
 
 
 def test_pushplus_uses_card_html_under_19_5kb_and_falls_back_when_oversized():

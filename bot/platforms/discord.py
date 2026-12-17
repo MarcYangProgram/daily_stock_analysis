@@ -202,7 +202,10 @@ class DiscordPlatform(BotPlatform):
         Returns:
             WebhookResponse 对象
         """
-        content = response.text if hasattr(response, "text") else str(response)
+        from src.notification import _to_taiwan_traditional
+
+        raw_content = response.text if hasattr(response, "text") else str(response)
+        content = _to_taiwan_traditional(raw_content)
 
         message_data = {
             "content": content,
@@ -244,7 +247,10 @@ class DiscordPlatform(BotPlatform):
             )
             return False
 
-        content = response.text if hasattr(response, "text") else str(response)
+        from src.notification import _to_taiwan_traditional
+
+        raw_content = response.text if hasattr(response, "text") else str(response)
+        content = _to_taiwan_traditional(raw_content)
 
         from src.formatters import chunk_content_by_max_words
 

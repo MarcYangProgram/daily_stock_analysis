@@ -467,12 +467,12 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
     """V10 — persisted daily providers reach history and existing reports."""
 
     def test_v10_traditional_branch_persists_and_renders_daily_source(self) -> None:
-        pipeline = _analysis_pipeline("sh000016", "上证50")
+        pipeline = _analysis_pipeline("sh000016", "上證50")
         pipeline._get_analysis_context_with_market_fallback.return_value = {
             "today": {"data_source": "TencentFetcher"}
         }
         pipeline.analyzer.analyze.return_value = _analysis_result(
-            "sh000016", "上证50", "analysis:litellm"
+            "sh000016", "上證50", "analysis:litellm"
         )
 
         result = pipeline.analyze_stock(
@@ -492,9 +492,9 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
         self.assertEqual(history_result.data_sources, result.data_sources)
         # V8 — persisted history uses canonical code plus registry Chinese name.
         self.assertEqual(history_result.code, "sh000016")
-        self.assertEqual(history_result.name, "上证50")
+        self.assertEqual(history_result.name, "上證50")
         self.assertIn(
-            "*📋 数据来源：analysis:litellm,daily:TencentFetcher*",
+            "*📋 資料來源：analysis:litellm,daily:TencentFetcher*",
             _render_aggregate_report(result),
         )
 
@@ -502,7 +502,7 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
     def test_v10_agent_branch_persists_and_renders_daily_source(
         self, mock_build_executor: MagicMock
     ) -> None:
-        pipeline = _analysis_pipeline("csi930955", "红利低波100")
+        pipeline = _analysis_pipeline("csi930955", "紅利低波100")
         pipeline.config.agent_litellm_model = "test-model"
         pipeline.config.report_integrity_enabled = False
         pipeline._ensure_agent_history = MagicMock()
@@ -512,7 +512,7 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
         pipeline._build_agent_analysis_artifacts = MagicMock(return_value={})
         pipeline._agent_result_to_analysis_result = MagicMock(
             return_value=_analysis_result(
-                "csi930955", "红利低波100", "agent:openai"
+                "csi930955", "紅利低波100", "agent:openai"
             )
         )
         pipeline._persist_skill_opinion_samples_after_history_save = MagicMock()
@@ -529,7 +529,7 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
             code="csi930955",
             report_type=ReportType.SIMPLE,
             query_id="q-daily-agent",
-            stock_name="红利低波100",
+            stock_name="紅利低波100",
             realtime_quote=None,
             chip_data=None,
             analysis_target=_index_target("930955.CSI"),
@@ -545,9 +545,9 @@ class PipelineDailySourceAttributionTestCase(unittest.TestCase):
         self.assertEqual(history_result.data_sources, result.data_sources)
         # V8 — persisted history uses canonical code plus registry Chinese name.
         self.assertEqual(history_result.code, "csi930955")
-        self.assertEqual(history_result.name, "红利低波100")
+        self.assertEqual(history_result.name, "紅利低波100")
         self.assertIn(
-            "*📋 数据来源：agent:openai,daily:AkshareFetcher*",
+            "*📋 資料來源：agent:openai,daily:AkshareFetcher*",
             _render_aggregate_report(result, ReportType.BRIEF),
         )
 

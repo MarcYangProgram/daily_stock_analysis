@@ -276,7 +276,7 @@ class TestAgentExecutor(unittest.TestCase):
             return AgentResult(success=True, content="assistant reply")
 
         compressed_history = [
-            {"role": "user", "content": "[系统生成的历史对话摘要，仅供延续本会话]\n旧摘要"},
+            {"role": "user", "content": "[系統生成的歷史對話摘要，僅供延續本會話]\n舊摘要"},
             {"role": "assistant", "content": "最近回复"},
         ]
 
@@ -288,11 +288,11 @@ class TestAgentExecutor(unittest.TestCase):
                 with patch("src.agent.conversation.conversation_manager.get_or_create"):
                     with patch("src.agent.conversation.conversation_manager.add_message"):
                         executor.chat(
-                            "当前问题",
+                            "當前問題",
                             "session-1",
                             context={
                                 "stock_code": "600519",
-                                "stock_name": "贵州茅台",
+                                "stock_name": "貴州茅台",
                                 "previous_price": 1800,
                                 "market_structure_context": {
                                     "schema_version": "market-structure-v1",
@@ -314,10 +314,10 @@ class TestAgentExecutor(unittest.TestCase):
         assert messages[1:3] == compressed_history
         assert messages[3]["role"] == "user"
         assert messages[3]["content"].startswith("[系统提供的历史分析上下文，可供参考对比]")
-        assert "## 市场结构上下文" in messages[3]["content"]
-        assert "个股主关联题材：白酒" in messages[3]["content"]
+        assert "## 市場結構上下文" in messages[3]["content"]
+        assert "個股主要相關題材：白酒" in messages[3]["content"]
         assert messages[4]["role"] == "assistant"
-        assert messages[-1] == {"role": "user", "content": "当前问题"}
+        assert messages[-1] == {"role": "user", "content": "當前問題"}
         assert captured["stock_scope"].expected_stock_code == "600519"
 
     def test_chat_switches_effective_context_and_clears_previous_stock_fields(self):
@@ -1267,15 +1267,15 @@ class TestAgentExecutor(unittest.TestCase):
                 with patch("src.agent.conversation.conversation_manager.get_or_create"):
                     with patch("src.agent.conversation.conversation_manager.add_message"):
                         executor.chat(
-                            "当前问题",
+                            "當前問題",
                             "session-market-context",
                             context={
                                 "stock_code": "600519",
-                                "stock_name": "贵州茅台",
+                                "stock_name": "貴州茅台",
                                 "daily_market_context": {
                                     "region": "cn",
                                     "trade_date": "2026-06-06",
-                                    "summary": "大盘退潮，高风险，建议观望。",
+                                    "summary": "大盤退潮，高風險，建議觀望。",
                                     "risk_tags": ["high_risk"],
                                 },
                             },
@@ -1288,8 +1288,8 @@ class TestAgentExecutor(unittest.TestCase):
             and message["content"].startswith("[系统提供的历史分析上下文")
         ]
         assert context_messages
-        assert "大盘环境摘要" in context_messages[0]
-        assert "大盘退潮" in context_messages[0]
+        assert "大盤環境摘要" in context_messages[0]
+        assert "大盤退潮" in context_messages[0]
         assert "market_review_payload" not in context_messages[0]
 
     def test_prompt_omits_hardcoded_trend_baseline_when_default_policy_is_empty(self):
@@ -2105,14 +2105,14 @@ class TestBuildUserMessage(unittest.TestCase):
             },
         )
         self.assertIn("股票代码: 600519", msg)
-        self.assertIn("市场阶段上下文", msg)
+        self.assertIn("市場階段上下文", msg)
         self.assertIn("分析上下文包摘要", msg)
         self.assertIn("数据限制", msg)
         self.assertIn("已知限制：行情：降级", msg)
         self.assertIn("confidence_level 不得为高", msg)
-        self.assertIn("盘中", msg)
-        self.assertIn("不得当作完整日线复盘", msg)
-        self.assertLess(msg.index("市场阶段上下文"), msg.index("分析上下文包摘要"))
+        self.assertIn("盤中", msg)
+        self.assertIn("不得當作完整日線複盤", msg)
+        self.assertLess(msg.index("市場階段上下文"), msg.index("分析上下文包摘要"))
         self.assertLess(msg.index("分析上下文包摘要"), msg.index("[系统已获取的实时行情]"))
         self.assertNotIn("market_phase_context", msg)
         self.assertNotIn("analysis_context_pack_summary", msg)
@@ -2128,16 +2128,16 @@ class TestBuildUserMessage(unittest.TestCase):
                 "daily_market_context": {
                     "region": "cn",
                     "trade_date": "2026-06-06",
-                    "summary": "大盘退潮，高风险，建议观望。",
+                    "summary": "大盤退潮，高風險，建議觀望。",
                     "risk_tags": ["high_risk"],
                 },
                 "realtime_quote": {"price": 1880.0},
             },
         )
 
-        self.assertIn("大盘环境摘要", msg)
-        self.assertIn("大盘退潮", msg)
-        self.assertLess(msg.index("大盘环境摘要"), msg.index("[系统已获取的实时行情]"))
+        self.assertIn("大盤環境摘要", msg)
+        self.assertIn("大盤退潮", msg)
+        self.assertLess(msg.index("大盤環境摘要"), msg.index("[系统已获取的实时行情]"))
         self.assertNotIn("market_review_payload", msg)
 
     def test_raw_daily_market_context_summary_is_not_injected_without_safe_context(self):

@@ -16,6 +16,7 @@ import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from zoneinfo import ZoneInfo
 
 from src.config import get_config
 from src.market_phase_summary import format_public_market_status_line, format_public_phase_pack_excerpt
@@ -54,6 +55,10 @@ if TYPE_CHECKING:
     from src.analyzer import AnalysisResult
 
 logger = logging.getLogger(__name__)
+
+# Rendered reports are consumed in Taiwan; default display dates/times use
+# Taipei time, not the runner's naive local time (UTC).
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 
 _VALID_PLATFORM_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
 _UNESCAPED_PIPE_RE = re.compile(r"(?<!\\)((?:\\\\)*)\|")
@@ -358,7 +363,7 @@ def render(
         return None
 
     if report_date is None:
-        report_date = datetime.now().strftime("%Y-%m-%d")
+        report_date = datetime.now(TAIPEI_TZ).strftime("%Y-%m-%d")
 
     if not isinstance(platform, str) or not _VALID_PLATFORM_RE.fullmatch(platform):
         logger.debug("Invalid report template platform: %r", platform)
@@ -431,7 +436,7 @@ def render(
                 models_used.append(model)
         models_used = list(dict.fromkeys(models_used))
 
-    report_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    report_timestamp = datetime.now(TAIPEI_TZ).strftime("%Y-%m-%d %H:%M:%S")
 
     def failed_checks(checklist: List[str]) -> List[str]:
         return flagged_checklist_items(checklist)

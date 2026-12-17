@@ -50,7 +50,7 @@ def test_conservative_market_context_softens_aggressive_buy() -> None:
         daily_market_context={
             "region": "cn",
             "trade_date": "2026-06-06",
-            "summary": "大盘退潮，高风险，建议观望，仓位上限30%。",
+            "summary": "大盤退潮，高風險，建議觀望，部位上限30%。",
             "risk_tags": ["high_risk", "low_position_cap"],
         },
         report_language="zh",
@@ -58,7 +58,7 @@ def test_conservative_market_context_softens_aggressive_buy() -> None:
 
     assert "daily_market_context_buy_softened" in adjustments
     assert result.decision_type == "hold"
-    assert result.operation_advice == "观望"
+    assert result.operation_advice == "觀望"
     assert len(result.operation_advice) <= 20
     assert result.confidence_level == "中"
     assert result.sentiment_score == 52
@@ -68,23 +68,23 @@ def test_conservative_market_context_softens_aggressive_buy() -> None:
     core = result.dashboard["core_conclusion"]
     assert core["one_sentence"] == result.operation_advice
     assert core["position_advice"] == {
-        "no_position": "大盘环境偏谨慎，暂不开新仓，等待风险缓解或确认信号。",
-        "has_position": "仅保留小仓观察，暂不扩大仓位；若跌破风控位优先降低仓位。",
+        "no_position": "大盤環境偏謹慎，暫不開新倉，等待風險緩解或確認訊號。",
+        "has_position": "僅保留小倉觀察，暫不擴大部位；若跌破風控位優先降低部位。",
     }
     position_strategy = result.dashboard["battle_plan"]["position_strategy"]
     assert position_strategy == {
-        "suggested_position": "小仓/低仓位",
-        "entry_plan": "大盘环境偏谨慎，暂不开新仓，等待风险缓解或确认信号。",
-        "risk_control": "大盘风险未缓解前不扩大仓位，严格控制回撤。",
+        "suggested_position": "小倉/低部位",
+        "entry_plan": "大盤環境偏謹慎，暫不開新倉，等待風險緩解或確認訊號。",
+        "risk_control": "大盤風險未緩解前不擴大部位，嚴格控制回撤。",
     }
     phase_decision = result.dashboard["phase_decision"]
-    assert any("大盘环境" in item for item in phase_decision["data_limitations"])
-    assert "大盘环境" in phase_decision["confidence_reason"]
+    assert any("大盤環境" in item for item in phase_decision["data_limitations"])
+    assert "大盤環境" in phase_decision["confidence_reason"]
 
 
 def test_position_cap_only_market_context_softens_aggressive_buy() -> None:
     cases = [
-        ("zh", "市场震荡，仓位不超过30%。", "立即买入并积极加仓", "高", "观望"),
+        ("zh", "市場震盪，部位不超過30%。", "立即買進並積極加碼", "高", "觀望"),
         ("en", "Major indices are mixed. Position limit 30%.", "Buy now and add aggressively.", "High", "Watch"),
     ]
     for language, summary, advice, confidence, expected_advice in cases:
@@ -213,7 +213,7 @@ def test_conservative_market_context_softens_generic_buy_advice_phrase() -> None
 
     assert "daily_market_context_buy_softened" in adjustments
     assert result.decision_type == "hold"
-    assert result.operation_advice == "观望"
+    assert result.operation_advice == "觀望"
 
 
 def test_conservative_market_context_softens_when_risk_warning_then_recommend_buy() -> None:
@@ -235,7 +235,7 @@ def test_conservative_market_context_softens_when_risk_warning_then_recommend_bu
 
     assert "daily_market_context_buy_softened" in adjustments
     assert result.decision_type == "hold"
-    assert result.operation_advice == "观望"
+    assert result.operation_advice == "觀望"
 
 
 def test_conservative_market_context_softens_when_negated_chase_then_recommend_buy() -> None:
@@ -257,7 +257,7 @@ def test_conservative_market_context_softens_when_negated_chase_then_recommend_b
 
     assert "daily_market_context_buy_softened" in adjustments
     assert result.decision_type == "hold"
-    assert result.operation_advice == "观望"
+    assert result.operation_advice == "觀望"
 
 
 def test_conservative_market_context_does_not_soften_buy_when_negated_explicitly_in_english() -> None:

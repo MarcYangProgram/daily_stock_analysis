@@ -322,7 +322,7 @@ def test_pipeline_attaches_low_sensitive_market_context_to_enhanced_context() ->
 
     assert enhanced_context["daily_market_context"]["region"] == "cn"
     assert enhanced_context["daily_market_context"]["summary"].startswith("大盘退潮")
-    assert "大盘环境摘要" in enhanced_context["daily_market_context_summary"]
+    assert "大盤環境摘要" in enhanced_context["daily_market_context_summary"]
     assert "market_review_payload" not in str(enhanced_context)
 
 
@@ -331,14 +331,14 @@ def test_analyzer_prompt_renders_daily_market_context_before_technical_data() ->
     analyzer._get_skill_prompt_sections = lambda: ("", "", False)
     context = {
         "code": "600519",
-        "stock_name": "贵州茅台",
+        "stock_name": "貴州茅台",
         "date": "2026-06-06",
         "today": {"close": 1800, "open": 1790, "high": 1810, "low": 1780},
         "daily_market_context": _market_context().to_safe_dict(),
     }
 
-    prompt = analyzer._format_prompt(context, "贵州茅台", report_language="zh")
+    prompt = analyzer._format_prompt(context, "貴州茅台", report_language="zh")
 
-    assert "大盘环境摘要" in prompt
+    assert "大盤環境摘要" in prompt
     assert "大盘退潮" in prompt
-    assert prompt.index("大盘环境摘要") < prompt.index("技术面数据")
+    assert prompt.index("大盤環境摘要") < prompt.index("技術面資料")

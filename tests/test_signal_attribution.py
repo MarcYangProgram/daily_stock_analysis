@@ -213,8 +213,8 @@ class TestSignalAttributionLabels:
     def test_zh_labels_content(self):
         """Test Chinese labels content."""
         labels = _REPORT_LABELS["zh"]
-        assert labels["signal_attribution_heading"] == "信号归因分析"
-        assert labels["technical_indicators_label"] == "技术指标"
+        assert labels["signal_attribution_heading"] == "訊號歸因分析"
+        assert labels["technical_indicators_label"] == "技術指標"
 
     def test_en_labels_content(self):
         """Test English labels content."""

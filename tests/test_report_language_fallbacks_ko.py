@@ -25,7 +25,7 @@ class KoreanFallbackTextTestCase(unittest.TestCase):
 
     def test_market_review_titles_unchanged_for_en_zh(self) -> None:
         self.assertEqual(_get_market_review_text("en")["push_title"], "🎯 Market Review")
-        self.assertEqual(_get_market_review_text("zh")["push_title"], "🎯 大盘复盘")
+        self.assertEqual(_get_market_review_text("zh")["push_title"], "🎯 大盤複盤")
 
 
 if __name__ == "__main__":

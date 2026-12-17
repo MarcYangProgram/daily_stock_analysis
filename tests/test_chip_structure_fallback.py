@@ -269,10 +269,10 @@ class TestFillChipStructureIfNeeded(unittest.TestCase):
             dashboard={
                 "data_perspective": {
                     "chip_structure": {
-                        "profit_ratio": "数据缺失，无法判断",
-                        "avg_cost": "数据缺失，无法判断",
-                        "concentration": "数据缺失，无法判断",
-                        "chip_health": "数据缺失，无法判断",
+                        "profit_ratio": "資料缺失，無法判斷",
+                        "avg_cost": "資料缺失，無法判斷",
+                        "concentration": "資料缺失，無法判斷",
+                        "chip_health": "資料缺失，無法判斷",
                     }
                 }
             }
@@ -282,7 +282,7 @@ class TestFillChipStructureIfNeeded(unittest.TestCase):
 
         dp = result.dashboard["data_perspective"]
         self.assertEqual(dp["chip_structure"], {})
-        self.assertEqual(dp["chip_unavailable_reason"], "筹码分布未启用或数据源暂不可用，未纳入筹码判断。")
+        self.assertEqual(dp["chip_unavailable_reason"], "籌碼分布未啟用或資料來源暫時無法使用，未納入籌碼判斷。")
 
     def test_normalize_treats_zero_chip_metrics_as_unavailable(self) -> None:
         result = self._make_result(
@@ -294,7 +294,7 @@ class TestFillChipStructureIfNeeded(unittest.TestCase):
 
         dp = result.dashboard["data_perspective"]
         self.assertEqual(dp["chip_structure"], {})
-        self.assertEqual(dp["chip_unavailable_reason"], "筹码分布未启用或数据源暂不可用，未纳入筹码判断。")
+        self.assertEqual(dp["chip_unavailable_reason"], "籌碼分布未啟用或資料來源暫時無法使用，未納入籌碼判斷。")
 
     def test_normalize_accepts_zero_concentration_when_avg_cost_present(self) -> None:
         result = self._make_result(

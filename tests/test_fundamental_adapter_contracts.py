@@ -315,7 +315,7 @@ def test_capital_flow_real_akshare_empty_payloads_report_partial_and_do_not_clai
     )
     stabilize_decision_with_structure(result, fundamental_context=full_ctx)
     assert result.decision_type == "hold"
-    assert result.dashboard["decision_stability"]["capital_flow_status"] == "资金流数据缺失"
+    assert result.dashboard["decision_stability"]["capital_flow_status"] == "資金流資料缺失"
 
     compact_fund = _compact_fundamental_context(full_ctx)
     assert compact_fund["coverage"]["capital_flow"] == "partial"
