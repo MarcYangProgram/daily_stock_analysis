@@ -73,10 +73,10 @@ class TestReportRenderer(unittest.TestCase):
         r = _make_result()
         out = render("markdown", [r], summary_only=True)
         self.assertIsNotNone(out)
-        self.assertIn("决策仪表盘", out)
+        self.assertIn("決策儀表板", out)
         self.assertIn("贵州茅台", out)
-        self.assertIn("买入", out)
-        self.assertIn("🟢买入:1", out)
+        self.assertIn("買進", out)
+        self.assertIn("🟢買進:1", out)
 
     def test_render_markdown_preserves_guardrailed_neutral_action(self) -> None:
         r = _make_result(
@@ -90,7 +90,7 @@ class TestReportRenderer(unittest.TestCase):
 
         self.assertIsNotNone(out)
         self.assertIn("持有", out)
-        self.assertIn("🟡观望:1", out)
+        self.assertIn("🟡觀望:1", out)
 
     def test_render_markdown_uses_explicit_avoid_and_alert_text(self) -> None:
         avoid = _make_result(
@@ -127,9 +127,9 @@ class TestReportRenderer(unittest.TestCase):
         r = _make_result()
         out = render("markdown", [r], summary_only=False)
         self.assertIsNotNone(out)
-        self.assertIn("核心结论", out)
-        self.assertIn("作战计划", out)
-        self.assertNotIn("盘中决策护栏", out)
+        self.assertIn("核心結論", out)
+        self.assertIn("作戰計畫", out)
+        self.assertNotIn("盤中決策護欄", out)
 
     def test_render_markdown_omits_decision_signal_excerpt(self) -> None:
         """Markdown reports omit the duplicated DecisionSignal excerpt."""
@@ -148,14 +148,14 @@ class TestReportRenderer(unittest.TestCase):
         """Markdown renders phase_decision when present."""
         r = _make_result(
             dashboard={
-                "core_conclusion": {"one_sentence": "等待确认"},
+                "core_conclusion": {"one_sentence": "等待確認"},
                 "intelligence": {"risk_alerts": []},
                 "phase_decision": {
-                    "action_window": "盘中跟踪",
-                    "immediate_action": "等待确认",
+                    "action_window": "盤中跟蹤",
+                    "immediate_action": "等待確認",
                     "watch_conditions": ["放量突破"],
                     "next_check_time": "14:30",
-                    "confidence_reason": "数据质量可用",
+                    "confidence_reason": "資料質量可用",
                     "data_limitations": ["quote: stale"],
                 },
                 "battle_plan": {"sniper_points": {"stop_loss": "110"}},
@@ -165,8 +165,8 @@ class TestReportRenderer(unittest.TestCase):
         out = render("markdown", [r], summary_only=False)
 
         self.assertIsNotNone(out)
-        self.assertIn("盘中决策护栏", out)
-        self.assertIn("盘中跟踪", out)
+        self.assertIn("盤中決策護欄", out)
+        self.assertIn("盤中跟蹤", out)
         self.assertIn("放量突破", out)
         self.assertIn("quote: stale", out)
 
@@ -219,7 +219,7 @@ class TestReportRenderer(unittest.TestCase):
         r = _make_result()
         out = render("brief", [r])
         self.assertIsNotNone(out)
-        self.assertIn("决策简报", out)
+        self.assertIn("決策簡報", out)
         self.assertIn("贵州茅台", out)
 
     def test_render_brief_omits_decision_signal_excerpt(self) -> None:
@@ -308,7 +308,7 @@ class TestReportRenderer(unittest.TestCase):
             out = render("markdown", [r], summary_only=True)
 
         self.assertIsNotNone(out)
-        self.assertIn("报告生成时间：", out)
+        self.assertIn("報告產生時間：", out)
         self.assertIn("分析模型：gemini/gemini-2.5-flash", out)
         self.assertNotIn("分析模型: gemini/gemini-2.5-flash", out)
 
@@ -360,13 +360,13 @@ class TestReportRenderer(unittest.TestCase):
     def test_render_markdown_collapses_unavailable_chip_structure(self) -> None:
         r = _make_result(
             dashboard={
-                "core_conclusion": {"one_sentence": "持有观望"},
+                "core_conclusion": {"one_sentence": "持有觀望"},
                 "data_perspective": {
                     "chip_structure": {
-                        "profit_ratio": "数据缺失，无法判断",
-                        "avg_cost": "数据缺失，无法判断",
-                        "concentration": "数据缺失，无法判断",
-                        "chip_health": "数据缺失，无法判断",
+                        "profit_ratio": "資料缺失，無法判斷",
+                        "avg_cost": "資料缺失，無法判斷",
+                        "concentration": "資料缺失，無法判斷",
+                        "chip_health": "資料缺失，無法判斷",
                     }
                 },
             }
@@ -375,13 +375,13 @@ class TestReportRenderer(unittest.TestCase):
         out = render("markdown", [r], summary_only=False)
 
         self.assertIsNotNone(out)
-        self.assertIn("**筹码**: 筹码分布未启用或数据源暂不可用，未纳入筹码判断。", out)
-        self.assertEqual(out.count("数据缺失，无法判断"), 0)
+        self.assertIn("**籌碼**: 籌碼分布未啟用或資料來源暫時無法使用，未納入籌碼判斷。", out)
+        self.assertEqual(out.count("資料缺失，無法判斷"), 0)
 
     def test_render_markdown_renders_strategy_synthesis_with_localized_labels(self) -> None:
         r = _make_result(
             dashboard={
-                "core_conclusion": {"one_sentence": "持有观望"},
+                "core_conclusion": {"one_sentence": "持有觀望"},
                 "strategy_synthesis": {
                     "final_signal": "buy",
                     "confidence": 0.8,
@@ -413,11 +413,11 @@ class TestReportRenderer(unittest.TestCase):
         out = render("markdown", [r], summary_only=False)
 
         self.assertIsNotNone(out)
-        self.assertIn("多策略综合", out)
-        self.assertIn("综合信号: 买入", out)
-        self.assertIn("默认多头趋势/买入/80%", out)
-        self.assertIn("热点题材/卖出/75%", out)
-        self.assertNotIn("bull_trend/买入", out)
+        self.assertIn("多策略綜合", out)
+        self.assertIn("綜合訊號: 買進", out)
+        self.assertIn("預設多頭趨勢/買進/80%", out)
+        self.assertIn("熱點題材/賣出/75%", out)
+        self.assertNotIn("bull_trend/買進", out)
 
     def test_render_templates_handle_legacy_strategy_synthesis_shapes(self) -> None:
         for platform in ("markdown", "wechat"):
@@ -434,7 +434,7 @@ class TestReportRenderer(unittest.TestCase):
                 out = render(platform, [result], summary_only=False)
 
                 self.assertIsNotNone(out)
-                self.assertNotIn("多策略综合", out)
+                self.assertNotIn("多策略綜合", out)
 
             result = _make_result(
                 dashboard={
@@ -457,8 +457,8 @@ class TestReportRenderer(unittest.TestCase):
             out = render(platform, [result], summary_only=False)
 
             self.assertIsNotNone(out)
-            self.assertIn("多策略综合", out)
-            self.assertIn("另有 3 个策略解析失败", out)
+            self.assertIn("多策略綜合", out)
+            self.assertIn("另有 3 個策略解析失敗", out)
 
     def test_render_unknown_platform_returns_none(self) -> None:
         """Unknown platform returns None (caller fallback)."""
@@ -484,21 +484,21 @@ class TestReportRenderer(unittest.TestCase):
         r = _make_result(
             dashboard={
                 "core_conclusion": {
-                    "one_sentence": "等待确认",
+                    "one_sentence": "等待確認",
                     "position_advice": {
                         "no_position": "分批低吸 | 等待放量\n不宜追高",
-                        "has_position": "持有观察",
+                        "has_position": "持有觀察",
                     },
                 },
                 "intelligence": {"risk_alerts": []},
                 "phase_decision": {
-                    "action_window": "盘中 | 尾盘",
-                    "immediate_action": "观望\n等待突破",
+                    "action_window": "盤中 | 尾盤",
+                    "immediate_action": "觀望\n等待突破",
                     "next_check_time": "14:30",
                 },
                 "battle_plan": {
                     "sniper_points": {
-                        "ideal_buy": "理想买入点：10.5 | 10.8\n分批吸纳",
+                        "ideal_buy": "理想買進點：10.5 | 10.8\n分批吸納",
                         "stop_loss": "10.0",
                     }
                 },
@@ -525,9 +525,9 @@ class TestReportRenderer(unittest.TestCase):
                 "created_at": "2026-03-20 09:30:00",
                 "sentiment_score": 0,
                 "action": None,
-                "action_label": "止损 | 减仓\n立即执行",
-                "operation_advice": "卖出",
-                "trend_prediction": "弱势 | 破位",
+                "action_label": "停損 | 減碼\n立即執行",
+                "operation_advice": "賣出",
+                "trend_prediction": "弱勢 | 破位",
             }
         ]
 
@@ -539,10 +539,10 @@ class TestReportRenderer(unittest.TestCase):
         )
 
         self.assertIsNotNone(out)
-        self.assertIn("| 2026-03-20 09:30 | 0 | 止损 \\| 减仓 立即执行 | 弱势 \\| 破位 |", out)
-        self.assertIn("| 🆕 **空仓者** | 分批低吸 \\| 等待放量 不宜追高 |", out)
-        self.assertIn("| 盘中 \\| 尾盘 | 观望 等待突破 | 14:30 |", out)
-        self.assertIn("| 理想买入点 | 10.5 \\| 10.8 分批吸纳 |", out)
+        self.assertIn("| 2026-03-20 09:30 | 0 | 停損 \\| 減碼 立即執行 | 弱勢 \\| 破位 |", out)
+        self.assertIn("| 🆕 **空手者** | 分批低吸 \\| 等待放量 不宜追高 |", out)
+        self.assertIn("| 盤中 \\| 尾盤 | 觀望 等待突破 | 14:30 |", out)
+        self.assertIn("| 理想買進點 | 10.5 \\| 10.8 分批吸納 |", out)
         self.assertIn("| 10.90 | 0 | 0 | ak \\| em v2 |", out)
 
         table_lines = [line for line in out.splitlines() if line.startswith("|")]
@@ -582,33 +582,33 @@ class TestReportRenderer(unittest.TestCase):
                 )
                 out = render("markdown", [r], summary_only=False)
                 self.assertIsNotNone(out)
-                self.assertIn("| 💼 **持仓者** | N/A |", out)
-                self.assertNotIn("继续持有", out)
+                self.assertIn("| 💼 **持股者** | N/A |", out)
+                self.assertNotIn("繼續持有", out)
 
     def test_preserves_already_escaped_pipes_without_double_escaping(self) -> None:
         """Existing escaped \\| in cells and sniper values must not become \\\\|."""
         r = _make_result(
             dashboard={
                 "core_conclusion": {
-                    "one_sentence": "严格止损",
+                    "one_sentence": "嚴格停損",
                     "position_advice": {
-                        "no_position": "分批 \\| 轻仓",
-                        "has_position": "持仓 \\| 设止损",
+                        "no_position": "分批 \\| 輕倉",
+                        "has_position": "持股 \\| 設停損",
                     },
                 },
                 "battle_plan": {
                     "sniper_points": {
-                        "stop_loss": "止损位：100 \\| 跌破即退出",
+                        "stop_loss": "停損價：100 \\| 跌破即退出",
                     }
                 },
             }
         )
         out = render("markdown", [r], summary_only=False)
         self.assertIsNotNone(out)
-        self.assertIn("| 止损位 | 100 \\| 跌破即退出 |", out)
+        self.assertIn("| 停損價 | 100 \\| 跌破即退出 |", out)
         self.assertNotIn("100 \\\\| 跌破即退出", out)
-        self.assertIn("| 🆕 **空仓者** | 分批 \\| 轻仓 |", out)
-        self.assertNotIn("分批 \\\\| 轻仓", out)
+        self.assertIn("| 🆕 **空手者** | 分批 \\| 輕倉 |", out)
+        self.assertNotIn("分批 \\\\| 輕倉", out)
 
     def test_rendered_phase_decision_pipe_preserves_feishu_column_mapping(self) -> None:
         """Escaped pipes in collapsed table cells must not shift Feishu columns or spill into 列4."""
@@ -616,10 +616,10 @@ class TestReportRenderer(unittest.TestCase):
 
         r = _make_result(
             dashboard={
-                "core_conclusion": {"one_sentence": "控制节奏"},
+                "core_conclusion": {"one_sentence": "控制節奏"},
                 "phase_decision": {
-                    "action_window": "盘中\n仅在放量 | 跌破撤单",
-                    "immediate_action": "保持观望",
+                    "action_window": "盤中\n僅在放量 | 跌破撤單",
+                    "immediate_action": "保持觀望",
                     "next_check_time": "14:30",
                 },
             }
@@ -627,7 +627,7 @@ class TestReportRenderer(unittest.TestCase):
         md = render("markdown", [r], summary_only=False)
         self.assertIsNotNone(md)
         feishu = format_feishu_markdown(md)
-        self.assertIn("• 行动窗口：盘中 仅在放量 | 跌破撤单 | 当前动作：保持观望 | 下次检查：14:30", feishu)
+        self.assertIn("• 行動窗口：盤中 僅在放量 | 跌破撤單 | 目前動作：保持觀望 | 下次檢查：14:30", feishu)
         self.assertNotIn("列4", feishu)
 
     def test_resolve_templates_dir_prefers_pyinstaller_meipass_bundle(self) -> None:

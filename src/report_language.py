@@ -144,6 +144,19 @@ _TREND_PREDICTION_CANONICAL_MAP = {
     "강한 하락": "strong_bearish",
 }
 
+_TREND_PREDICTION_ZH_TRADITIONAL = {
+    "强势空头": "強勢空頭",
+    "强烈看多": "強烈看多",
+    "强势多头": "強勢多頭",
+    "多头排列": "多頭排列",
+    "空头排列": "空頭排列",
+    "弱势多头": "弱勢多頭",
+    "弱势空头": "弱勢空頭",
+    "盘整": "盤整",
+    "震荡": "震盪",
+    "强烈看空": "強烈看空",
+}
+
 _TREND_PREDICTION_TRANSLATIONS = {
     "strong_bullish": {"zh": "強烈看多", "en": "Strong Bullish", "ko": "강한 상승"},
     "bullish": {"zh": "看多", "en": "Bullish", "ko": "상승"},
@@ -1137,7 +1150,7 @@ def localize_trend_prediction(value: Any, language: Optional[str]) -> str:
         return raw_text
     if normalized_language == "zh":
         if re.search(r"[\u4e00-\u9fff]", raw_text):
-            return raw_text
+            return _TREND_PREDICTION_ZH_TRADITIONAL.get(raw_text, raw_text)
     return _translate_from_map(
         value,
         normalized_language,

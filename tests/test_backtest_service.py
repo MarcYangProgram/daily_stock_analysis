@@ -2636,20 +2636,20 @@ class BacktestServiceTestCase(unittest.TestCase):
         item = data["items"][0]
         self.assertEqual(item["operation_advice"], "持有")
         self.assertEqual(item["action"], "buy")
-        self.assertEqual(item["action_label"], "买入")
+        self.assertEqual(item["action_label"], "買進")
 
     def test_get_recent_evaluations_prefers_persisted_raw_action(self) -> None:
         service = BacktestService(self.db)
 
         with self.db.get_session() as session:
             history = session.query(AnalysisHistory).filter(AnalysisHistory.query_id == "q1").one()
-            history.operation_advice = "持有观察"
+            history.operation_advice = "持有觀察"
             history.raw_result = json.dumps(
                 {
-                    "operation_advice": "持有观察",
+                    "operation_advice": "持有觀察",
                     "action": "watch",
-                    "action_label": "观望",
-                    "guardrail_reason": "市场风险较高，建议观望",
+                    "action_label": "觀望",
+                    "guardrail_reason": "市場風險較高，建議觀望",
                 },
                 ensure_ascii=False,
             )
@@ -2658,7 +2658,7 @@ class BacktestServiceTestCase(unittest.TestCase):
                 analysis_date=date(2024, 1, 1),
                 eval_window_days=1,
             )
-            result.operation_advice = "持有观察"
+            result.operation_advice = "持有觀察"
             result.position_recommendation = "long"
             session.add(result)
             session.commit()
@@ -2672,9 +2672,9 @@ class BacktestServiceTestCase(unittest.TestCase):
 
         self.assertEqual(data["total"], 1)
         item = data["items"][0]
-        self.assertEqual(item["operation_advice"], "持有观察")
+        self.assertEqual(item["operation_advice"], "持有觀察")
         self.assertEqual(item["action"], "watch")
-        self.assertEqual(item["action_label"], "观望")
+        self.assertEqual(item["action_label"], "觀望")
         self.assertEqual(item["position_recommendation"], "long")
 
     def test_get_recent_evaluations_supports_tracking_fields_and_analysis_date_filters(self) -> None:
@@ -2812,7 +2812,7 @@ class BacktestServiceTestCase(unittest.TestCase):
         self.assertEqual(evaluations["items"][0]["engine_version"], "v1.2")
         self.assertEqual(evaluations["items"][0]["operation_advice"], "买入")
         self.assertEqual(evaluations["items"][0]["action"], "buy")
-        self.assertEqual(evaluations["items"][0]["action_label"], "买入")
+        self.assertEqual(evaluations["items"][0]["action_label"], "買進")
         self.assertEqual(evaluations["items"][0]["position_recommendation"], "long")
 
         # Without explicit eval_window_days, summary infers the smallest
@@ -2923,7 +2923,7 @@ class BacktestServiceTestCase(unittest.TestCase):
         self.assertEqual(data["total"], 2)
         self.assertEqual(len(data["items"]), 2)
         self.assertEqual(data["items"][0]["action"], "watch")
-        self.assertEqual(data["items"][0]["action_label"], "观望")
+        self.assertEqual(data["items"][0]["action_label"], "觀望")
 
     def test_phase_filter_without_window_matches_summary_window(self) -> None:
         service = BacktestService(self.db)

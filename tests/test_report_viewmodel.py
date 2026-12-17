@@ -93,7 +93,7 @@ class TestStockViewModel(unittest.TestCase):
         self.assertEqual(vm.position_size, "2成以内")
         self.assertEqual([lvl.key for lvl in vm.sniper_levels], ["ideal_buy", "secondary_buy", "stop_loss"])
         ideal = vm.sniper_levels[0]
-        self.assertEqual((ideal.label, ideal.price, ideal.note, ideal.tone), ("理想买入点", "23.30元", "回踩MA5获得有效支撑", "buy"))
+        self.assertEqual((ideal.label, ideal.price, ideal.note, ideal.tone), ("理想買進點", "23.30元", "回踩MA5获得有效支撑", "buy"))
         self.assertEqual(vm.sniper_levels[2].tone, "stop")
         self.assertEqual(vm.risk_alerts, ("量能异常放大", "估值偏高"))
         self.assertTrue(vm.has_urgent_risk)  # risk alerts + score < 60
@@ -104,9 +104,9 @@ class TestStockViewModel(unittest.TestCase):
         vm = build_stock_viewmodel(_result())
         self.assertIsNotNone(vm.checklist)
         self.assertEqual([i.status for i in vm.checklist.items], ["warn", "missing", "pass"])
-        self.assertEqual(vm.checklist.summary, "警示 1 · 缺失 1 · 通过 1")
+        self.assertEqual(vm.checklist.summary, "警示 1 · 缺失 1 · 通過 1")
         self.assertFalse(any("检查项" in i.text for i in vm.checklist.items))
-        self.assertEqual(vm.attribution.line, "技术指标 50% · 新闻舆情 30% · 基本面 15% · 市场环境 5%")
+        self.assertEqual(vm.attribution.line, "技術指標 50% · 新聞輿情 30% · 基本面 15% · 市場環境 5%")
         self.assertEqual([w.pct for w in vm.attribution.weights], [50, 30, 15, 5])
         self.assertEqual(vm.attribution.bear_signal, "估值偏高")
 
@@ -117,7 +117,7 @@ class TestStockViewModel(unittest.TestCase):
         self.assertEqual(vm.current_price, "23.85")
         tech = {m.label: m.value for m in vm.technicals}
         self.assertEqual(tech["MA5"], "23.30")
-        self.assertIn("+2.36%", tech["乖离率(MA5)"] if "乖离率(MA5)" in tech else next(v for k, v in tech.items() if "乖离" in k))
+        self.assertIn("+2.36%", tech["乖離率(MA5)"] if "乖離率(MA5)" in tech else next(v for k, v in tech.items() if "乖离" in k))
 
     def test_fundamentals_hook_and_model_toggle(self) -> None:
         def fundamentals(_result, _labels):
@@ -143,9 +143,9 @@ class TestStockViewModel(unittest.TestCase):
 
 class TestDashboardViewModel(unittest.TestCase):
     def test_alert_first_order_and_counts(self) -> None:
-        buy = _result(code="000001", name="平安银行", score=82, decision="buy", advice="买入",
+        buy = _result(code="000001", name="平安銀行", score=82, decision="buy", advice="買進",
                       dashboard={"core_conclusion": {"one_sentence": "突破"}})
-        sell = _result(code="000002", name="万科A", score=30, decision="sell", advice="卖出",
+        sell = _result(code="000002", name="萬科A", score=30, decision="sell", advice="賣出",
                        dashboard={"core_conclusion": {"one_sentence": "破位"}})
         hold = _result()
         vm = build_dashboard_viewmodel([buy, hold, sell], report_date="2026-12-05", markdown_fallback="# md")
@@ -153,7 +153,7 @@ class TestDashboardViewModel(unittest.TestCase):
         self.assertEqual((vm.total, vm.buy_count, vm.sell_count, vm.hold_count), (3, 1, 1, 1))
         self.assertFalse(vm.single_stock)
         self.assertEqual(vm.markdown_fallback, "# md")
-        self.assertEqual(vm.labels["level_label"], "点位")
+        self.assertEqual(vm.labels["level_label"], "價位")
         self.assertIn("2026-12-05", vm.title)
 
     def test_single_stock_flag(self) -> None:
@@ -398,12 +398,12 @@ class TestNotificationViewModelWiring(unittest.TestCase):
 
         dash = _screenshot_dashboard()
         dash["phase_decision"] = {
-            "action_window": "尾盘确认",
-            "immediate_action": "观望等待回踩",
+            "action_window": "尾盤確認",
+            "immediate_action": "觀望等待回踩",
             "next_check_time": "14:45",
-            "watch_conditions": ["回踩MA5缩量企稳", "量比回落至2.0以下"],
-            "confidence_reason": "均线结构尚未完全修复",
-            "data_limitations": ["缺少盘后龙虎榜数据"],
+            "watch_conditions": ["回踩MA5縮量企穩", "量比回落至2.0以下"],
+            "confidence_reason": "均線結構尚未完全修复",
+            "data_limitations": ["缺少盤後龍虎榜資料"],
         }
         dash["strategy_synthesis"] = {
             "final_signal": "buy",
@@ -423,13 +423,13 @@ class TestNotificationViewModelWiring(unittest.TestCase):
             "conflicts": [
                 {
                     "conflict_type": "trend_vs_reversion",
-                    "description": "趋势看多但短线超买回调",
+                    "description": "趨勢看多但短線超買回調",
                     "severity": "high",
                     "participants": ["trend_following", "mean_reversion"],
                 },
                 {"conflict_type": "volume_divergence", "severity": "medium", "participants": ["volume_breakout"]},
-                {"severity": "low", "description": "短线乖离偏高分歧", "participants": ["trend_following"]},
-                {"severity": "medium", "description": "第4条冲突不可被截断", "participants": ["mean_reversion"]},
+                {"severity": "low", "description": "短線乖離偏高分歧", "participants": ["trend_following"]},
+                {"severity": "medium", "description": "第4條衝突不可被截斷", "participants": ["mean_reversion"]},
             ],
         }
         result = _result(dashboard=dash)
@@ -441,14 +441,14 @@ class TestNotificationViewModelWiring(unittest.TestCase):
                 sentiment_score=62,
                 action_label="",
                 action="buy",
-                operation_advice="买入",
+                operation_advice="買進",
                 trend_prediction="看多",
             ),
             {
                 "created_at": "2026-04-18 15:00:00",
                 "sentiment_score": 48,
-                "action_label": "观望",
-                "trend_prediction": "震荡",
+                "action_label": "觀望",
+                "trend_prediction": "震盪",
             },
         ]
 
@@ -467,11 +467,11 @@ class TestNotificationViewModelWiring(unittest.TestCase):
         phase_sec = sections[0]
         self.assertIn("🛡️", phase_sec.title)
         phase_text = "\n".join(phase_sec.lines)
-        self.assertIn("尾盘确认", phase_text)
+        self.assertIn("尾盤確認", phase_text)
         self.assertIn("14:45", phase_text)
-        self.assertIn("回踩MA5缩量企稳", phase_text)
-        self.assertIn("均线结构尚未完全修复", phase_text)
-        self.assertIn("缺少盘后龙虎榜数据", phase_text)
+        self.assertIn("回踩MA5縮量企穩", phase_text)
+        self.assertIn("均線結構尚未完全修复", phase_text)
+        self.assertIn("缺少盤後龍虎榜資料", phase_text)
 
         # 2. Strategy synthesis (100% lossless: confidence, conflict_count, invalid_opinion_count, per-skill signal/conf, all 4 conflicts)
         strat_sec = sections[1]
@@ -481,10 +481,10 @@ class TestNotificationViewModelWiring(unittest.TestCase):
         self.assertIn("(4)", strat_text)
         self.assertIn("85%", strat_text)
         self.assertIn("64%", strat_text)
-        self.assertIn("另有 1 个策略解析失败", strat_text)
-        self.assertIn("trend_vs_reversion: 趋势看多但短线超买回调", strat_text)
-        self.assertIn("短线乖离偏高分歧", strat_text)
-        self.assertIn("第4条冲突不可被截断", strat_text)
+        self.assertIn("另有 1 個策略解析失敗", strat_text)
+        self.assertIn("trend_vs_reversion: 趨勢看多但短線超買回調", strat_text)
+        self.assertIn("短線乖離偏高分歧", strat_text)
+        self.assertIn("第4條衝突不可被截斷", strat_text)
 
         # 3. History comparison (both SimpleNamespace and dict rows projected)
         hist_sec = sections[2]

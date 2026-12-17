@@ -1028,12 +1028,12 @@ def test_wecom_aibot_notification_test_enforces_timeout_seconds_across_auth_and_
 
 
 def test_jpy_and_krw_currency_suffixes_never_mislabel_as_rmb():
-    assert NotificationService._format_amount_cn(3.5e12, "JPY") == "35000.00 亿日元"
+    assert NotificationService._format_amount_cn(3.5e12, "JPY") == "35000.00 億日元"
     assert NotificationService._format_per_share(45.0, "JPY") == "45.0000 日元"
-    assert NotificationService._format_amount_cn(7.9e13, "KRW") == "790000.00 亿韩元"
-    assert NotificationService._format_per_share(1444.0, "KRW") == "1444.0000 韩元"
-    assert NotificationService._format_amount_cn(1.2e9, "AUD") == "12.00 亿澳元"
-    assert NotificationService._format_amount_cn(2.8e12, "TWD") == "28000.00 亿新台币"
+    assert NotificationService._format_amount_cn(7.9e13, "KRW") == "790000.00 億韓元"
+    assert NotificationService._format_per_share(1444.0, "KRW") == "1444.0000 韓元"
+    assert NotificationService._format_amount_cn(1.2e9, "AUD") == "12.00 億澳元"
+    assert NotificationService._format_amount_cn(2.8e12, "TWD") == "28000.00 億新臺幣"
 
 
 def test_dingtalk_stream_sends_reply_when_at_user_false_or_sender_nick_empty():

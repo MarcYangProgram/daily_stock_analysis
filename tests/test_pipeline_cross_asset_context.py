@@ -188,7 +188,7 @@ class TestAttach:
         # safe dict whitelist: no Chinese name field leakage beyond item keys
         assert "name" not in enhanced_context["cross_asset_context"]["indices"]["sh000001"]
         summary = enhanced_context["cross_asset_context_summary"]
-        assert "外围环境与跨资产" in summary
+        assert "外圍環境與跨資產" in summary
         assert "risk-off" in summary
         assert "BEGIN_UNTRUSTED_CROSS_ASSET_SUMMARY" in summary
 
@@ -228,19 +228,19 @@ class TestPromptInjection:
         analyzer._get_skill_prompt_sections = lambda: ("", "", False)
         context = {
             "code": "600519",
-            "stock_name": "贵州茅台",
+            "stock_name": "貴州茅台",
             "date": "2026-06-06",
             "today": {"close": 1800, "open": 1790, "high": 1810, "low": 1780},
             "cross_asset_context": _risk_off_context().to_safe_dict(),
         }
 
-        prompt = analyzer._format_prompt(context, "贵州茅台", report_language="zh")
+        prompt = analyzer._format_prompt(context, "貴州茅台", report_language="zh")
 
-        assert "外围环境与跨资产" in prompt
+        assert "外圍環境與跨資產" in prompt
         assert "risk-off" in prompt
-        assert "上证指数与跨资产" not in prompt  # no accidental daily section title
+        assert "上證指數與跨資產" not in prompt  # no accidental daily section title
         # section order: cross-asset after daily (absent here), before technical data
-        assert prompt.index("外围环境与跨资产") < prompt.index("技术面数据")
+        assert prompt.index("外圍環境與跨資產") < prompt.index("技術面資料")
 
     def test_analyzer_prompt_has_no_cross_asset_section_when_switch_off(self) -> None:
         analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
@@ -291,7 +291,7 @@ class TestPromptInjection:
 
         prompt = analyzer._format_prompt(context, "贵州茅台", report_language="zh")
 
-        assert "外围环境与跨资产" in prompt  # fallback rendering kicks in
+        assert "外圍環境與跨資產" in prompt  # fallback rendering kicks in
         assert "sh000001" in prompt
 
 
@@ -441,7 +441,7 @@ class TestPipelineIntegration:
         context = _analyzer_context(pipeline.analyzer)
         assert context["cross_asset_context"]["risk_appetite"] == "risk_off"
         summary = context["cross_asset_context_summary"]
-        assert "外围环境与跨资产" in summary
+        assert "外圍環境與跨資產" in summary
         assert "BEGIN_UNTRUSTED_CROSS_ASSET_SUMMARY" in summary
 
     def test_switch_off_means_zero_keys_and_zero_service_calls(self) -> None:

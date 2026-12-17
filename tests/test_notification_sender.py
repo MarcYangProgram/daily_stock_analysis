@@ -143,7 +143,7 @@ class TestDiscordSender(unittest.TestCase):
 
         self.assertTrue(result)
         call_kw = mock_post.call_args[1]
-        self.assertEqual(call_kw["json"]["content"], content)
+        self.assertEqual(call_kw["json"]["content"], "[詳情][ref]\n\n[ref]: https://example.com/report")
 
     @mock.patch("src.notification_sender.discord_sender.requests.post")
     def test_send_webhook_http_error_returns_false(self, mock_post):
@@ -3186,11 +3186,11 @@ class TestFeishuStructuredCard(unittest.TestCase):
                     self.assertEqual(card["header"]["title"]["content"], report.lstrip().splitlines()[0].lstrip("# "))
                     self.assertEqual(card["header"]["template"], "red")
                     bodies = [element["text"]["content"] for element in card["elements"] if element["tag"] == "div"]
-                    panels = [body for body in bodies if "风险警报" in body]
+                    panels = [body for body in bodies if "風險警報" in body]
                     self.assertEqual(len(panels), risk_count)
                     self.assertIn("监管调查", panels[0])
                     self.assertNotIn("销售回升", panels[0])
-                    self.assertNotIn("平安银行", panels[0])
+                    self.assertNotIn("平安銀行", panels[0])
                     self.assertGreater(next(i for i, body in enumerate(bodies) if "销售回升" in body), bodies.index(panels[0]))
                     if risk_count == 2:
                         self.assertIn("估值风险", panels[1])

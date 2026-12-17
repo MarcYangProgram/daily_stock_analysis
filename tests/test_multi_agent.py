@@ -2247,7 +2247,7 @@ class TestOrchestratorExecution(unittest.TestCase):
                 result = orch.chat("hello", "session-2")
 
         self.assertFalse(result.success)
-        self.assertEqual(add_message.call_args.args, ("session-2", "assistant", "[分析失败] boom"))
+        self.assertEqual(add_message.call_args.args, ("session-2", "assistant", "[分析失敗] boom"))
         self.assertEqual(add_message.call_args.kwargs["accepted_turn"], {"user_message_id": 1})
 
     def test_execute_pipeline_fails_when_dashboard_parse_fails(self):
@@ -2448,14 +2448,14 @@ class TestBaseAgentMessageAssembly(unittest.TestCase):
             "is_partial_bar": True,
             "minutes_to_close": 300,
         }
-        ctx.meta["analysis_context_pack_summary"] = "\n## 分析上下文包摘要\n- 数据块状态：行情 available\n"
+        ctx.meta["analysis_context_pack_summary"] = "\n## 分析上下文包摘要\n- 資料塊狀態：行情 available\n"
         ctx.set_data("realtime_quote", {"price": 1880.0})
 
         messages = agent._build_messages(ctx)
 
         phase_indexes = [
             idx for idx, message in enumerate(messages)
-            if "市场阶段上下文" in message.get("content", "")
+            if "市場階段上下文" in message.get("content", "")
         ]
         cached_indexes = [
             idx for idx, message in enumerate(messages)
@@ -2472,8 +2472,8 @@ class TestBaseAgentMessageAssembly(unittest.TestCase):
         self.assertLess(pack_indexes[0], cached_indexes[0])
         phase_message = messages[phase_indexes[0]]
         self.assertEqual(phase_message["role"], "user")
-        self.assertIn("盘中", phase_message["content"])
-        self.assertIn("不得当作完整日线复盘", phase_message["content"])
+        self.assertIn("盤中", phase_message["content"])
+        self.assertIn("不得當作完整日線複盤", phase_message["content"])
         self.assertNotIn("market_phase_context", phase_message["content"])
         self.assertNotIn("is_partial_bar", phase_message["content"])
         pack_message = messages[pack_indexes[0]]
@@ -3093,7 +3093,7 @@ class TestRiskOverride(unittest.TestCase):
 
         self.assertEqual(dashboard["decision_type"], "hold")
         self.assertLessEqual(dashboard["sentiment_score"], 59)
-        self.assertIn("风控接管", dashboard["risk_warning"])
+        self.assertIn("風控接管", dashboard["risk_warning"])
         self.assertEqual(ctx.opinions[0].signal, "hold")
 
     def test_risk_override_normalizes_strong_buy_before_veto(self):
@@ -3776,7 +3776,7 @@ class TestP1SemanticConvergence(unittest.TestCase):
         from src.report_language import get_report_labels
 
         # zh、en、ko 三语的 none_label 都必须完备
-        for lang, expected in [("zh", "无"), ("en", "None"), ("ko", "없음")]:
+        for lang, expected in [("zh", "無"), ("en", "None"), ("ko", "없음")]:
             labels = get_report_labels(lang)
             self.assertEqual(labels["none_label"], expected)
 
@@ -3808,13 +3808,13 @@ class TestP1SemanticConvergence(unittest.TestCase):
             # 空阵营必须用 labels.none_label 输出
             self.assertIn(expected_none, rendered)
             # 不得出现其他语言的 none_label
-            for other_lang, other_none in [("zh", "无"), ("en", "None"), ("ko", "없음")]:
+            for other_lang, other_none in [("zh", "無"), ("en", "None"), ("ko", "없음")]:
                 if other_lang == lang:
                     continue
                 # zh 的 "无" 有可能出现在其他非阵营的文案中，这里只检查阵营行
                 # 简单起见：只在 en/ko 场景校验中文"无"不出现
                 if lang != "zh" and other_lang == "zh":
-                    self.assertNotIn("无", rendered)
+                    self.assertNotIn("無", rendered)
 
 
 class TestStrategyEngineE2E(unittest.TestCase):
@@ -4042,12 +4042,12 @@ class TestStrategyEngineE2E(unittest.TestCase):
         from src.report_language import localize_consensus_level
 
         cases = [
-            ("insufficient", "zh", "证据不足"),
+            ("insufficient", "zh", "證據不足"),
             ("insufficient", "en", "Insufficient"),
             ("insufficient", "ko", "증거 부족"),
             # Display-form inputs should also canonicalize
-            ("证据不足", "en", "Insufficient"),
-            ("Insufficient", "zh", "证据不足"),
+            ("證據不足", "en", "Insufficient"),
+            ("Insufficient", "zh", "證據不足"),
         ]
 
         for raw, lang, expected in cases:
@@ -4141,9 +4141,9 @@ class TestStrategyEngineE2E(unittest.TestCase):
         report = svc.generate_dashboard_report([result])
 
         # invalid count 行必须出现
-        self.assertIn("另有 3 个策略解析失败", report, "invalid count line missing from dashboard report")
+        self.assertIn("另有 3 個策略解析失敗", report, "invalid count line missing from dashboard report")
         # consensus_level=insufficient → localize → 证据不足
-        self.assertIn("证据不足", report, "localized 'insufficient' missing from dashboard report")
+        self.assertIn("證據不足", report, "localized 'insufficient' missing from dashboard report")
 
     def test_bad_shape_summary_params_never_crashes_renderers(self):
         """OR-COM-34818459 回归：summary_params 为字符串/列表时，所有渲染路径必须静默降级而非崩溃。"""

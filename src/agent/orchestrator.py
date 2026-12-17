@@ -1939,7 +1939,7 @@ class AgentOrchestrator:
                 )
             else:
                 transition_prefix = (
-                    f"[风控下调: {application.from_signal.value} -> "
+                    f"[風控下調: {application.from_signal.value} -> "
                     f"{application.post_risk_signal.value}]"
                 )
             if not analysis_summary.startswith(transition_prefix):
@@ -2140,8 +2140,8 @@ class AgentOrchestrator:
             risk_ctrl_adjusted = f"손절 참고: {stop_loss_value}"
             risk_ctrl_default = f"손절 참고 {stop_loss_value}"
         else:
-            risk_ctrl_adjusted = f"止损参考：{stop_loss_value}"
-            risk_ctrl_default = f"止损参考 {stop_loss_value}"
+            risk_ctrl_adjusted = f"停損參考：{stop_loss_value}"
+            risk_ctrl_default = f"停損參考 {stop_loss_value}"
         if risk_adjusted:
             position_strategy = (
                 dict(position_strategy)
@@ -2609,7 +2609,7 @@ class AgentOrchestrator:
         elif lang == "ko":
             prefix = f"리스크 통제 발동: 최종 신호가 {signal}(으)로 하향 조정되었습니다."
         else:
-            prefix = f"风控接管：最终信号已下调为 {signal}。"
+            prefix = f"風控接管：最終訊號已下調為 {signal}。"
         merged = " ".join(dict.fromkeys([prefix] + warnings))
         return merged[:500]
 

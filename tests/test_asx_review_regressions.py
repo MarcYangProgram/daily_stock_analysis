@@ -49,8 +49,8 @@ def test_pipeline_metadata_reaches_model_prompt(language, quote_type):
     analyzer = GeminiAnalyzer.__new__(GeminiAnalyzer)
     with patch.object(analyzer, '_get_skill_prompt_sections', return_value=('', '', True)):
         prompt = analyzer._format_prompt(context, quote.name, report_language=language)
-    currency_label = 'Financial Statement Currency' if language == 'en' else '财报币种'
-    type_label = 'Instrument Type' if language == 'en' else '证券类型'
+    currency_label = 'Financial Statement Currency' if language == 'en' else '財報幣種'
+    type_label = 'Instrument Type' if language == 'en' else '證券類型'
     assert f'| {currency_label} | NZD |' in prompt
     assert f'| {type_label} | {quote_type} |' in prompt
     assert '6.3 AUD' in prompt
@@ -74,7 +74,7 @@ def test_cross_asset_prompt_uses_au_market_label(language, risk_appetite, use_sa
     assert section.count('BEGIN_UNTRUSTED_CROSS_ASSET_SUMMARY') == 1
     assert section.count('END_UNTRUSTED_CROSS_ASSET_SUMMARY') == 1
     preamble = section.split('BEGIN_UNTRUSTED_CROSS_ASSET_SUMMARY', 1)[0]
-    prefix = '- 外围风险偏好：' if language == 'zh' else '- Risk appetite: '
+    prefix = '- 外圍風險偏好：' if language == 'zh' else '- Risk appetite: '
     appetite_line = next(line for line in preamble.splitlines() if line.startswith(prefix))
     assert appetite_line.endswith('（澳股）' if language == 'zh' else '(Australia ASX)')
     assert 'A股' not in preamble
@@ -104,7 +104,7 @@ def test_pipeline_cross_asset_au_label_reaches_model_prompt(language, use_summar
     with patch.object(analyzer, '_get_skill_prompt_sections', return_value=('', '', True)):
         prompt = analyzer._format_prompt(context, 'BHP', report_language=language)
     expected_line = (
-        '- 外围风险偏好：risk-off（外围偏拖累）（澳股）' if language == 'zh'
+        '- 外圍風險偏好：risk-off（外圍偏拖累）（澳股）' if language == 'zh'
         else '- Risk appetite: risk-off (headwind) (Australia ASX)'
     )
     assert expected_line in prompt
@@ -113,7 +113,7 @@ def test_pipeline_cross_asset_au_label_reaches_model_prompt(language, use_summar
 
 
 @pytest.mark.parametrize('language,titles', [
-    ('zh', ['日股市场复盘', '澳股市场复盘']),
+    ('zh', ['日股市場複盤', '澳股市場複盤']),
     ('en', ['Japan Market Recap', 'Australian ASX Market Recap']),
 ])
 def test_multi_market_share_image_renders_the_asx_section(tmp_path, language, titles):

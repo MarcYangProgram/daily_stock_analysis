@@ -138,7 +138,7 @@ class TestSignalAttributionE2E:
         report = notification.generate_dashboard_report([result], [dashboard])
 
         # 验证包含信号归因段落
-        assert "信号归因" in report or "Signal Attribution" in report, "通知应包含信号归因段落"
+        assert "訊號歸因" in report or "Signal Attribution" in report, "通知应包含信号归因段落"
         assert "35%" in report, "通知应显示 technical_indicators=35%"
         assert "25%" in report, "通知应显示 news_sentiment=25%"
         assert "20%" in report, "通知应显示 fundamentals=20%"
@@ -354,7 +354,7 @@ class TestSignalAttributionE2E:
         markdown = history_service._generate_single_stock_markdown(result, MockRecord())
 
         # 验证包含信号归因段落
-        assert "信号归因" in markdown or "Signal Attribution" in markdown, "Markdown 应包含信号归因段落"
+        assert "訊號歸因" in markdown or "Signal Attribution" in markdown, "Markdown 应包含信号归因段落"
         assert "35%" in markdown, "Markdown 应显示 technical_indicators=35%"
         assert "MACD金叉" in markdown, "Markdown 应显示 strongest_bullish_signal"
 

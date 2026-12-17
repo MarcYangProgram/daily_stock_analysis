@@ -3020,8 +3020,11 @@ class StockAnalysisPipeline:
         } or text in {
             "未知",
             "待补充",
+            "待補充",
             "数据缺失",
+            "資料缺失",
             "无",
+            "無",
             "미정",
             "알 수 없음",
             "데이터 없음",
@@ -3273,6 +3276,8 @@ class StockAnalysisPipeline:
         prefix_placeholder_pairs = (
             ("止损参考：", "待补充"),
             ("止损参考 ", "待补充"),
+            ("停損參考：", "待補充"),
+            ("停損參考 ", "待補充"),
             ("Stop-loss reference: ", "TBD"),
             ("Stop-loss reference ", "TBD"),
             ("손절 참고: ", "미정"),

@@ -71,7 +71,7 @@ class TestRendering:
         )
         section = format_cross_asset_context_prompt_section(context, report_language="zh")
         assert "unknown（訊號不足）" in section
-        assert "信号不足" in section
+        assert "訊號不足" in section
 
     def test_empty_inputs_return_empty_string(self):
         assert format_cross_asset_context_prompt_section(None, report_language="zh") == ""

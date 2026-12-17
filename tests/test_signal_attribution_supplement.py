@@ -46,7 +46,7 @@ class TestGenerateSingleStockReport:
         report = notification.generate_single_stock_report(result)
 
         # 验证包含信号归因段落
-        assert "信号归因" in report or "Signal Attribution" in report, "单股报告应包含信号归因段落"
+        assert "訊號歸因" in report or "Signal Attribution" in report, "单股报告应包含信号归因段落"
         assert "35%" in report, "单股报告应显示 technical_indicators=35%"
         assert "MACD金叉" in report, "单股报告应显示 strongest_bullish_signal"
         print("  ✅ generate_single_stock_report() 正确渲染 signal_attribution")

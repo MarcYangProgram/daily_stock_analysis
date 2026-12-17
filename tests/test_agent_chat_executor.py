@@ -111,7 +111,7 @@ def test_timed_out_litellm_turn_keeps_existing_analysis_failure_note() -> None:
     assert add_message.call_args_list[-1].args == (
         "session",
         "assistant",
-        "[分析失败] Agent execution timed out after 45 seconds",
+        "[分析失敗] Agent execution timed out after 45 seconds",
     )
 
 
@@ -136,7 +136,7 @@ def test_failed_litellm_turn_keeps_existing_analysis_failure_note() -> None:
     assert add_message.call_args_list[-1].args == (
         "session",
         "assistant",
-        "[分析失败] provider failed",
+        "[分析失敗] provider failed",
     )
 
 

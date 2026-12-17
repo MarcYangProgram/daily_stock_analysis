@@ -714,7 +714,7 @@ class TestAgentResultConversion(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertFalse(result.success)
         self.assertEqual(result.sentiment_score, 50)
-        self.assertEqual(result.operation_advice, "观望")
+        self.assertEqual(result.operation_advice, "觀望")
         self.assertIn("Max steps exceeded", result.error_message)
 
     def test_convert_agent_dashboard_preserves_explicit_action(self):
@@ -729,26 +729,26 @@ class TestAgentResultConversion(unittest.TestCase):
             content="{}",
             dashboard={
                 "sentiment_score": 52,
-                "trend_prediction": "震荡",
-                "operation_advice": "持有观察",
+                "trend_prediction": "震盪",
+                "operation_advice": "持有觀察",
                 "decision_type": "hold",
                 "action": "watch",
-                "analysis_summary": "等待确认",
+                "analysis_summary": "等待確認",
             },
             provider="gemini",
         )
 
         result = pipeline._agent_result_to_analysis_result(
-            agent_result, "600519", "贵州茅台", ReportType.SIMPLE, "q-action"
+            agent_result, "600519", "貴州茅台", ReportType.SIMPLE, "q-action"
         )
         raw_result = result.to_dict()
 
-        self.assertEqual(result.operation_advice, "持有观察")
+        self.assertEqual(result.operation_advice, "持有觀察")
         self.assertEqual(result.decision_type, "hold")
         self.assertEqual(result.action, "watch")
-        self.assertEqual(result.action_label, "观望")
+        self.assertEqual(result.action_label, "觀望")
         self.assertEqual(raw_result["action"], "watch")
-        self.assertEqual(raw_result["action_label"], "观望")
+        self.assertEqual(raw_result["action_label"], "觀望")
 
     def test_final_action_refresh_preserves_explicit_action_when_advice_is_unchanged(self):
         """Pre-save refresh must not overwrite an explicit Agent action without a final advice rewrite."""
@@ -762,17 +762,17 @@ class TestAgentResultConversion(unittest.TestCase):
             content="{}",
             dashboard={
                 "sentiment_score": 52,
-                "trend_prediction": "震荡",
-                "operation_advice": "持有观察",
+                "trend_prediction": "震盪",
+                "operation_advice": "持有觀察",
                 "decision_type": "hold",
                 "action": "watch",
-                "analysis_summary": "等待确认",
+                "analysis_summary": "等待確認",
             },
             provider="gemini",
         )
 
         result = pipeline._agent_result_to_analysis_result(
-            agent_result, "600519", "贵州茅台", ReportType.SIMPLE, "q-action-preserve"
+            agent_result, "600519", "貴州茅台", ReportType.SIMPLE, "q-action-preserve"
         )
         previous_operation_advice = result.operation_advice
 
@@ -783,11 +783,11 @@ class TestAgentResultConversion(unittest.TestCase):
         )
         raw_result = result.to_dict()
 
-        self.assertEqual(result.operation_advice, "持有观察")
+        self.assertEqual(result.operation_advice, "持有觀察")
         self.assertEqual(result.action, "watch")
-        self.assertEqual(result.action_label, "观望")
+        self.assertEqual(result.action_label, "觀望")
         self.assertEqual(raw_result["action"], "watch")
-        self.assertEqual(raw_result["action_label"], "观望")
+        self.assertEqual(raw_result["action_label"], "觀望")
 
     def test_final_action_refresh_ignores_stale_pre_guardrail_action(self):
         """Post-processing can rewrite advice; refreshed action must follow the final advice."""
@@ -895,7 +895,7 @@ class TestAgentResultConversion(unittest.TestCase):
         result = pipeline._agent_result_to_analysis_result(
             agent_result,
             "600519",
-            "贵州茅台",
+            "貴州茅台",
             ReportType.SIMPLE,
             "q-trend-fallback",
             trend_result=trend_result,
@@ -905,7 +905,7 @@ class TestAgentResultConversion(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(result.sentiment_score, 64)
         self.assertEqual(result.trend_prediction, "多头排列")
-        self.assertEqual(result.operation_advice, "买入")
+        self.assertEqual(result.operation_advice, "買進")
         self.assertEqual(result.decision_type, "buy")
         self.assertIn("trend:fallback", result.data_sources)
 
@@ -930,13 +930,13 @@ class TestAgentResultConversion(unittest.TestCase):
             buy_signal=BuySignal.BUY,
             signal_score=68,
             support_levels=[112.3],
-            risk_factors=["跌破 MA20 需止损"],
+            risk_factors=["跌破 MA20 需停損"],
         )
 
         result = pipeline._agent_result_to_analysis_result(
             agent_result,
             "600519",
-            "贵州茅台",
+            "貴州茅台",
             ReportType.SIMPLE,
             "q-empty-dashboard",
             trend_result=trend_result,
@@ -945,10 +945,10 @@ class TestAgentResultConversion(unittest.TestCase):
         ok, missing = check_content_integrity(result)
         self.assertTrue(ok, missing)
         self.assertEqual(result.sentiment_score, 68)
-        self.assertEqual(result.analysis_summary, "趋势结论：多头排列；操作建议：买入。")
+        self.assertEqual(result.analysis_summary, "趋势结论：多头排列；操作建议：買進。")
         self.assertEqual(result.dashboard["sentiment_score"], 68)
         self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], result.analysis_summary)
-        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["跌破 MA20 需止损"])
+        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["跌破 MA20 需停損"])
         self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], 112.3)
 
     def test_convert_dict_operation_advice_missing_decision_type_preserves_buy_signal(self):
@@ -980,7 +980,7 @@ class TestAgentResultConversion(unittest.TestCase):
             "q-dict-advice",
         )
 
-        self.assertEqual(result.operation_advice, "买入")
+        self.assertEqual(result.operation_advice, "買進")
         self.assertEqual(result.decision_type, "buy")
 
     def test_convert_missing_decision_type_preserves_conditional_hold_advice(self):
@@ -1184,7 +1184,7 @@ class TestAgentResultConversion(unittest.TestCase):
         result = pipeline._agent_result_to_analysis_result(
             agent_result,
             "600519",
-            "贵州茅台",
+            "貴州茅台",
             ReportType.SIMPLE,
             "q-malformed-scalars",
             trend_result=trend_result,
@@ -1192,11 +1192,11 @@ class TestAgentResultConversion(unittest.TestCase):
 
         self.assertEqual(result.sentiment_score, 66)
         self.assertEqual(result.trend_prediction, "多头排列")
-        self.assertEqual(result.operation_advice, "买入")
+        self.assertEqual(result.operation_advice, "買進")
         self.assertEqual(result.decision_type, "buy")
         self.assertEqual(result.dashboard["sentiment_score"], 66)
         self.assertEqual(result.dashboard["trend_prediction"], "多头排列")
-        self.assertEqual(result.dashboard["operation_advice"], "买入")
+        self.assertEqual(result.dashboard["operation_advice"], "買進")
     def test_convert_empty_dashboard_backfills_localized_trend_fallback_for_en(self):
         """English reports should keep trend/advice fallback values localized."""
         pipeline = self._make_pipeline()
@@ -1291,10 +1291,10 @@ class TestAgentResultConversion(unittest.TestCase):
             success=True,
             content="{}",
             dashboard={
-                "stock_name": "贵州茅台",
+                "stock_name": "貴州茅台",
                 "dashboard": {
-                    "core_conclusion": {"one_sentence": "AI 已给出的核心结论"},
-                    "intelligence": {"risk_alerts": ["AI 风险"]},
+                    "core_conclusion": {"one_sentence": "AI 已給出的核心結論"},
+                    "intelligence": {"risk_alerts": ["AI 風險"]},
                     "battle_plan": {"sniper_points": {"take_profit": "120元"}},
                 },
             },
@@ -1312,7 +1312,7 @@ class TestAgentResultConversion(unittest.TestCase):
         result = pipeline._agent_result_to_analysis_result(
             agent_result,
             "600519",
-            "贵州茅台",
+            "貴州茅台",
             ReportType.SIMPLE,
             "q-partial-dashboard",
             trend_result=trend_result,
@@ -1320,12 +1320,12 @@ class TestAgentResultConversion(unittest.TestCase):
 
         self.assertEqual(result.sentiment_score, 66)
         self.assertEqual(result.trend_prediction, "多头排列")
-        self.assertEqual(result.operation_advice, "买入")
+        self.assertEqual(result.operation_advice, "買進")
         self.assertEqual(result.decision_type, "buy")
         self.assertEqual(result.dashboard["sentiment_score"], 66)
-        self.assertEqual(result.dashboard["operation_advice"], "买入")
-        self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], "AI 已给出的核心结论")
-        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["AI 风险"])
+        self.assertEqual(result.dashboard["operation_advice"], "買進")
+        self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], "AI 已給出的核心結論")
+        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["AI 風險"])
         self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], 108.5)
         self.assertIn("trend:fallback", result.data_sources)
 
@@ -1384,9 +1384,9 @@ class TestAgentResultConversion(unittest.TestCase):
             success=True,
             content="{}",
             dashboard={
-                "stock_name": "贵州茅台",
+                "stock_name": "貴州茅台",
                 "dashboard": {
-                    "core_conclusion": {"one_sentence": "待补充"},
+                    "core_conclusion": {"one_sentence": "待補充"},
                     "intelligence": {},
                     "battle_plan": {"sniper_points": {"stop_loss": ""}},
                 },
@@ -1398,13 +1398,13 @@ class TestAgentResultConversion(unittest.TestCase):
             trend_status=TrendStatus.BULL,
             buy_signal=BuySignal.BUY,
             signal_score=62,
-            risk_factors=["趋势跌破支撑需减仓"],
+            risk_factors=["趨勢跌破支撐需減碼"],
         )
 
         result = pipeline._agent_result_to_analysis_result(
             agent_result,
             "600519",
-            "贵州茅台",
+            "貴州茅台",
             ReportType.SIMPLE,
             "q-placeholder-dashboard",
             trend_result=trend_result,
@@ -1415,8 +1415,8 @@ class TestAgentResultConversion(unittest.TestCase):
         self.assertEqual(result.sentiment_score, 62)
         self.assertEqual(result.dashboard["sentiment_score"], 62)
         self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], result.analysis_summary)
-        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["趋势跌破支撑需减仓"])
-        self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], "待补充")
+        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["趨勢跌破支撐需減碼"])
+        self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], "待補充")
 
     def test_convert_invalid_dashboard_normalizes_strong_trend_decision_type(self):
         """Fallback preserves strong advice text while keeping stable decision_type values."""
@@ -1427,8 +1427,8 @@ class TestAgentResultConversion(unittest.TestCase):
         from src.stock_analyzer import BuySignal, TrendAnalysisResult, TrendStatus
 
         cases = [
-            (BuySignal.STRONG_BUY, "buy", "强烈买入"),
-            (BuySignal.STRONG_SELL, "sell", "强烈卖出"),
+            (BuySignal.STRONG_BUY, "buy", "強烈買進"),
+            (BuySignal.STRONG_SELL, "sell", "強烈賣出"),
         ]
 
         for buy_signal, expected_decision, expected_advice in cases:
@@ -1449,7 +1449,7 @@ class TestAgentResultConversion(unittest.TestCase):
                 result = pipeline._agent_result_to_analysis_result(
                     agent_result,
                     "600519",
-                    "贵州茅台",
+                    "貴州茅台",
                     ReportType.SIMPLE,
                     "q-trend-fallback",
                     trend_result=trend_result,
@@ -1764,7 +1764,7 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
             self.assertIsNotNone(result)
             self.assertEqual(result.decision_type, "hold")
             self.assertEqual(result.action, "buy")
-            self.assertEqual(result.action_label, "买入")
+            self.assertEqual(result.action_label, "買進")
 
             explanation = result.dashboard["agent_disagreement_explanation"]
             self.assertNotIn("final_signal", explanation)
@@ -2084,9 +2084,9 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
 
             self.assertIsNotNone(result)
             self.assertEqual(result.decision_type, "hold")
-            self.assertEqual(result.operation_advice, "洗盘观察")
+            self.assertEqual(result.operation_advice, "洗盤觀察")
             self.assertEqual(result.dashboard.get("decision_type"), "hold")
-            self.assertEqual(result.dashboard.get("operation_advice"), "洗盘观察")
+            self.assertEqual(result.dashboard.get("operation_advice"), "洗盤觀察")
             self.assertEqual(result.dashboard.get("sentiment_score"), result.sentiment_score)
             explanation = result.dashboard["agent_disagreement_explanation"]
             self.assertEqual(explanation["risk_control"]["post_risk_signal"], "sell")
@@ -2223,11 +2223,11 @@ class TestAnalyzeWithAgentStockName(unittest.TestCase):
             self.assertTrue(ok, missing)
             phase_decision = result.dashboard["phase_decision"]
             self.assertEqual(phase_decision["phase_context"]["phase"], "intraday")
-            self.assertEqual(phase_decision["action_window"], "模型未提供阶段化行动窗口")
-            self.assertEqual(phase_decision["immediate_action"], "模型未提供阶段化即时动作")
+            self.assertEqual(phase_decision["action_window"], "模型未提供階段化行動窗口")
+            self.assertEqual(phase_decision["immediate_action"], "模型未提供階段化即時動作")
             self.assertEqual(phase_decision["watch_conditions"], [])
-            self.assertEqual(phase_decision["next_check_time"], "模型未提供下一次检查点")
-            self.assertEqual(phase_decision["confidence_reason"], "模型未提供阶段化置信度理由")
+            self.assertEqual(phase_decision["next_check_time"], "模型未提供下一次檢查點")
+            self.assertEqual(phase_decision["confidence_reason"], "模型未提供階段化置信度理由")
 
     def test_analyze_with_agent_explains_daily_market_softening_before_risk(self):
         """A partial result produced before risk must retain its Pipeline start signal."""

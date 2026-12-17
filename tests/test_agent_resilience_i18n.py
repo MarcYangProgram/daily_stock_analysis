@@ -634,7 +634,7 @@ def test_non_string_request_language_and_prompts_and_cached_volume_status() -> N
     )
     assert chat_ctx["report_language"] == "ko"
 
-    assert format_chat_failure_message("  boom  ", "zh") == "[分析失败]   boom  "
+    assert format_chat_failure_message("  boom  ", "zh") == "[分析失敗]   boom  "
 
     with patch.object(SkillAgent, "_load_skill", return_value=None):
         agents = [
@@ -726,7 +726,7 @@ def test_non_string_request_language_and_prompts_and_cached_volume_status() -> N
 @pytest.mark.parametrize(
     ("lang", "expected_boom", "expected_unknown"),
     [
-        ("zh", "[分析失败] boom", "[分析失败] 未知错误"),
+        ("zh", "[分析失敗] boom", "[分析失敗] 未知錯誤"),
         ("en", "[Analysis Failed] boom", "[Analysis Failed] Unknown error"),
         ("ko", "[분석 실패] boom", "[분석 실패] 알 수 없는 오류"),
     ],
@@ -870,8 +870,8 @@ def test_orchestrator_dashboard_and_fallbacks_localized_by_report_language(lang:
         assert dashboard["dashboard"]["data_perspective"]["volume_analysis"]["volume_status"] == "量能正常"
         assert dashboard["confidence_level"] == "高"
         assert dashboard["risk_warning"] == "暂无额外风险提示"
-        assert dashboard["dashboard"]["battle_plan"]["sniper_points"]["stop_loss"] == "待补充"
-        assert dashboard["dashboard"]["core_conclusion"]["time_sensitivity"] == "本周内"
+        assert dashboard["dashboard"]["battle_plan"]["sniper_points"]["stop_loss"] == "待補充"
+        assert dashboard["dashboard"]["core_conclusion"]["time_sensitivity"] == "本周內"
         assert dashboard["dashboard"]["data_perspective"]["price_position"]["bias_status"] == "超买"
         assert dashboard["dashboard"]["data_perspective"]["chip_structure"]["chip_health"] == "一般"
 
@@ -909,9 +909,9 @@ def test_orchestrator_dashboard_and_fallbacks_localized_by_report_language(lang:
         assert "[리스크 하향:" in risk_dash["analysis_summary"]
         assert "리스크 통제 발동" in risk_dash["risk_warning"]
     elif lang == "zh":
-        assert "[风控下调: buy -> hold]" in risk_dash["analysis_summary"]
-        assert "风控接管" in risk_dash["risk_warning"]
-        assert "止损参考：" in risk_dash["dashboard"]["battle_plan"]["position_strategy"]["risk_control"]
+        assert "[風控下調: buy -> hold]" in risk_dash["analysis_summary"]
+        assert "風控接管" in risk_dash["risk_warning"]
+        assert "停損參考：" in risk_dash["dashboard"]["battle_plan"]["position_strategy"]["risk_control"]
 
     # 3) Incomplete mandatory risk review path
     incomplete_ctx = AgentContext(query="Analyze AAPL", stock_code="AAPL", stock_name="Apple Inc.")
@@ -922,7 +922,7 @@ def test_orchestrator_dashboard_and_fallbacks_localized_by_report_language(lang:
     incomplete_dash = orch._finalize_dashboard_payload(
         {
             "decision_type": "buy",
-            "operation_advice": "买入" if lang == "zh" else "Buy",
+            "operation_advice": "買進" if lang == "zh" else "Buy",
             "dashboard": {"phase_decision": {"action_window": "intraday", "immediate_action": "buy"}},
         },
         incomplete_ctx,
@@ -1672,7 +1672,7 @@ def test_round4_ko_chat_timeout_and_stop_loss_risk_control_sync() -> None:
     assert ko_max_steps.startswith("[분석 실패] 에이전트 최대 단계 수(10)")
 
     # Preserve origin/main zh whitespace detail behavior
-    assert format_chat_failure_message("   ", "zh") == "[分析失败]    "
+    assert format_chat_failure_message("   ", "zh") == "[分析失敗]    "
 
     # Stop-loss backfill syncs orchestrator placeholder risk_control across zh/en/ko, keeping custom text untouched
     trend_with_support = TrendAnalysisResult(
@@ -1682,7 +1682,7 @@ def test_round4_ko_chat_timeout_and_stop_loss_risk_control_sync() -> None:
     )
     pipeline = object.__new__(StockAnalysisPipeline)
     expected_prefix = {
-        "zh": "止损参考 180.0",
+        "zh": "停損參考 180.0",
         "en": "Stop-loss reference 180.0",
         "ko": "손절 참고 180.0",
     }

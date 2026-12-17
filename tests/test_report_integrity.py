@@ -263,7 +263,7 @@ class TestApplyPlaceholderFill(unittest.TestCase):
             dashboard={},
         )
         apply_placeholder_fill(result, ["analysis_summary"])
-        self.assertEqual(result.analysis_summary, "待补充")
+        self.assertEqual(result.analysis_summary, "待補充")
 
     def test_fills_missing_analysis_summary_in_english(self) -> None:
         """English report should use English placeholder text for missing analysis_summary."""
@@ -296,7 +296,7 @@ class TestApplyPlaceholderFill(unittest.TestCase):
         apply_placeholder_fill(result, ["dashboard.battle_plan.sniper_points.stop_loss"])
         self.assertEqual(
             result.dashboard["battle_plan"]["sniper_points"]["stop_loss"],
-            "待补充",
+            "待補充",
         )
 
     def test_fills_risk_alerts_empty_list(self) -> None:
@@ -395,7 +395,7 @@ class TestApplyPlaceholderFill(unittest.TestCase):
         apply_placeholder_fill(result, ["dashboard.battle_plan.sniper_points.stop_loss"])
         self.assertEqual(
             result.dashboard["battle_plan"]["sniper_points"]["stop_loss"],
-            "待补充",
+            "待補充",
         )
 
     def test_fills_stop_loss_when_invalid_type(self) -> None:
@@ -413,19 +413,19 @@ class TestApplyPlaceholderFill(unittest.TestCase):
         apply_placeholder_fill(result, ["dashboard.battle_plan.sniper_points.stop_loss"])
         self.assertEqual(
             result.dashboard["battle_plan"]["sniper_points"]["stop_loss"],
-            "待补充",
+            "待補充",
         )
 
     def test_fills_none_dashboard_blocks_from_existing_context(self) -> None:
         """Placeholder fill handles null dashboard blocks and reuses existing result text."""
         result = AnalysisResult(
             code="600519",
-            name="贵州茅台",
+            name="貴州茅台",
             trend_prediction="看多",
             sentiment_score=70,
-            operation_advice="买入",
-            analysis_summary="已有趋势摘要",
-            risk_warning="跌破支撑需减仓",
+            operation_advice="買進",
+            analysis_summary="已有趨勢摘要",
+            risk_warning="跌破支撐需減碼",
             decision_type="buy",
             dashboard={
                 "core_conclusion": None,
@@ -443,9 +443,9 @@ class TestApplyPlaceholderFill(unittest.TestCase):
             ],
         )
 
-        self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], "已有趋势摘要")
-        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["跌破支撑需减仓"])
-        self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], "待补充")
+        self.assertEqual(result.dashboard["core_conclusion"]["one_sentence"], "已有趨勢摘要")
+        self.assertEqual(result.dashboard["intelligence"]["risk_alerts"], ["跌破支撐需減碼"])
+        self.assertEqual(result.dashboard["battle_plan"]["sniper_points"]["stop_loss"], "待補充")
 
     def test_phase_decision_placeholder_fill_satisfies_integrity_contract(self) -> None:
         """Phase placeholders close the retry-exhausted integrity contract without fake conditions."""
@@ -481,10 +481,10 @@ class TestApplyPlaceholderFill(unittest.TestCase):
         self.assertEqual(phase_decision["phase_context"], {})
         self.assertEqual(phase_decision["watch_conditions"], [])
         self.assertEqual(phase_decision["data_limitations"], [])
-        self.assertEqual(phase_decision["action_window"], "模型未提供阶段化行动窗口")
-        self.assertEqual(phase_decision["immediate_action"], "模型未提供阶段化即时动作")
-        self.assertEqual(phase_decision["next_check_time"], "模型未提供下一次检查点")
-        self.assertEqual(phase_decision["confidence_reason"], "模型未提供阶段化置信度理由")
+        self.assertEqual(phase_decision["action_window"], "模型未提供階段化行動窗口")
+        self.assertEqual(phase_decision["immediate_action"], "模型未提供階段化即時動作")
+        self.assertEqual(phase_decision["next_check_time"], "模型未提供下一次檢查點")
+        self.assertEqual(phase_decision["confidence_reason"], "模型未提供階段化置信度理由")
 
 
 class TestIntegrityRetryPrompt(unittest.TestCase):
@@ -649,7 +649,7 @@ class TestSniperPriceSanityChecks(unittest.TestCase):
         self.assertEqual(sanity["status"], "warn")
         self.assertTrue(sanity["inverted"])
 
-        expected_warning = "点位校验：止损/目标与买入价倒挂，请复核"
+        expected_warning = "點位校驗：停損/目標與買進價倒掛，請複核"
         self.assertLessEqual(len(expected_warning), 36)
         self.assertEqual(result.dashboard["intelligence"]["risk_alerts"][0], expected_warning)
         self.assertTrue(result.risk_warning.startswith(expected_warning))
@@ -697,7 +697,7 @@ class TestSniperPriceSanityChecks(unittest.TestCase):
         )
         watch_result.decision_type = "hold"
         watch_result.action = "watch"
-        watch_result.operation_advice = "观望"
+        watch_result.operation_advice = "觀望"
 
         warnings = validate_sniper_price_sanity(watch_result, emit_log=False)
         self.assertEqual(warnings, [])
@@ -716,12 +716,12 @@ class TestSniperPriceSanityChecks(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(
             buy_result.dashboard["intelligence"]["risk_alerts"].count(
-                "点位校验：止损/目标与买入价倒挂，请复核"
+                "點位校驗：停損/目標與買進價倒掛，請複核"
             ),
             1,
         )
         self.assertEqual(
-            buy_result.risk_warning.count("点位校验：止损/目标与买入价倒挂，请复核"),
+            buy_result.risk_warning.count("點位校驗：停損/目標與買進價倒掛，請複核"),
             1,
         )
 

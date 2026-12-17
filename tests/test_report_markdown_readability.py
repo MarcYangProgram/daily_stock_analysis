@@ -145,10 +145,10 @@ class TestSharedReportHelpers(unittest.TestCase):
 
     def test_checklist_block_has_summary_and_single_icon_per_item(self) -> None:
         lines = build_checklist_markdown_lines(SCREENSHOT_CHECKLIST, get_report_labels("zh"))
-        self.assertEqual(lines[0], "**📋 检查清单** · 警示 3 · 缺失 1 · 通过 2")
+        self.assertEqual(lines[0], "**📋 檢查清單** · 警示 3 · 缺失 1 · 通過 2")
         self.assertIn("- ❓ 筹码分布数据缺失无法判断健康度", lines)
         self.assertIn("- ✅ 近3日无重大利空事件", lines)
-        self.assertFalse(any("检查项" in line for line in lines))
+        self.assertFalse(any("檢查項" in line for line in lines))
         self.assertEqual(build_checklist_markdown_lines([], get_report_labels("zh")), [])
 
     def test_flagged_items_exclude_passed(self) -> None:
@@ -175,7 +175,7 @@ class TestSharedReportHelpers(unittest.TestCase):
             [("technical_indicators", 50), ("news_sentiment", 30), ("fundamentals", 15), ("market_conditions", 5)],
             get_report_labels("zh"),
         )
-        self.assertEqual(line, "技术指标 50% · 新闻舆情 30% · 基本面 15% · 市场环境 5%")
+        self.assertEqual(line, "技術指標 50% · 新聞輿情 30% · 基本面 15% · 市場環境 5%")
         self.assertEqual(format_attribution_weights_line([], get_report_labels("zh")), "")
 
     def test_new_labels_exist_for_all_languages(self) -> None:
@@ -197,32 +197,32 @@ class TestReportMarkdownEntriesStayConsistent(unittest.TestCase):
         for name, output in _all_entry_outputs().items():
             with self.subTest(entry=name):
                 self.assertIsNotNone(output)
-                self.assertNotIn("| 操作点位 | 当前价 |", output)
-                self.assertIn("| 点位 | 价格与依据 |", output)
-                self.assertIn("| 理想买入点 | 23.30元（回踩MA5获得有效支撑） |", output)
-                self.assertIn("| 止损位 | 21.50元（跌破MA20关键支撑） |", output)
-                self.assertNotIn("| 价格指标 | 当前价 |", output)
-                self.assertIn("| 价格指标 | 数值 |", output)
+                self.assertNotIn("| 操作點位 | 當前價 |", output)
+                self.assertIn("| 價位 | 價格與依據 |", output)
+                self.assertIn("| 理想買進點 | 23.30元（回踩MA5获得有效支撑） |", output)
+                self.assertIn("| 停損價 | 21.50元（跌破MA20关键支撑） |", output)
+                self.assertNotIn("| 價格指標 | 當前價 |", output)
+                self.assertIn("| 價格指標 | 數值 |", output)
 
     def test_position_checklist_and_attribution_are_compact(self) -> None:
         for name, output in _all_entry_outputs().items():
             with self.subTest(entry=name):
-                self.assertIn("**💰 仓位建议**: 2成以内", output)
-                self.assertNotIn("建议仓位：", output)
-                self.assertNotIn("检查项", output)
-                self.assertIn("**📋 检查清单** · 警示 3 · 缺失 1 · 通过 2", output)
+                self.assertIn("**💰 部位建議**: 2成以内", output)
+                self.assertNotIn("建議部位：", output)
+                self.assertNotIn("檢查項", output)
+                self.assertIn("**📋 檢查清單** · 警示 3 · 缺失 1 · 通過 2", output)
                 warn_pos = output.index("- ⚠️ PE估值明显偏高")
                 missing_pos = output.index("- ❓ 筹码分布数据缺失无法判断健康度")
                 pass_pos = output.index("- ✅ 乖离率绝对值<5%处于安全区间")
                 self.assertLess(warn_pos, missing_pos)
                 self.assertLess(missing_pos, pass_pos)
                 self.assertIn(
-                    "**归因权重**: 技术指标 50% · 新闻舆情 30% · 基本面 15% · 市场环境 5%",
+                    "**歸因權重**: 技術指標 50% · 新聞輿情 30% · 基本面 15% · 市場環境 5%",
                     output,
                 )
-                self.assertNotIn("- 📈 技术指标", output)
-                self.assertNotIn("### 🎯 信号归因分析", output)
-                self.assertIn("信号归因分析", output)
+                self.assertNotIn("- 📈 技術指標", output)
+                self.assertNotIn("### 🎯 訊號歸因分析", output)
+                self.assertIn("訊號歸因分析", output)
 
     def test_english_labels_follow_same_structure(self) -> None:
         for name, output in _all_entry_outputs("en").items():
